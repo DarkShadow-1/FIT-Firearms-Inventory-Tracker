@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Reports</h1><div class="muted">{{ count }} active firearm{{ 's' if count != 1 }}. Sold firearms are left out of every report.</div></div>
+  <div class="toolbar exports">
+    <button data-action="save" data-url="/export/fit-export.xlsx" data-filename="FIT-export.xlsx">Export to Excel…</button>
+    <button data-action="save" data-url="/export/firearms.csv" data-filename="FIT-firearms.csv">Export CSV…</button>
+    <span class="progress"></span>
+  </div>
+</div>
+
+<div class="grid g2">
+{% for num, title, desc, kind, np in reports %}
+  {% set npq = 1 if np else 0 %}
+  <div class="panel report">
+    <h3><span class="num">{{ num }}</span>{{ title }}</h3>
+    <p class="small muted" style="margin:0">{{ desc }}</p>
+
+    {% if kind == 'single' %}
+    <select id="pick{{ num }}" aria-label="Pick a firearm">
+      <option value="">Pick Manufacturer &amp; Model…</option>
+      {% for f in choices %}<option value="{{ f.id }}" data-filename="{{ fname(f, np) }}">{{ f.title }} ({{ f.record_number }})</option>{% endfor %}
+    </select>
+    <div class="actions">
+      <button data-action="print" data-pick="#pick{{ num }}" data-url="/reports/print/datasheet/{id}?np={{ npq }}" data-pdf="/reports/datasheet/{id}.pdf?np={{ npq }}">🖨 Print</button>
+      <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/datasheet/{id}.pdf?np={{ npq }}">Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'individual' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/complete?np={{ npq }}" data-pdf="/reports/complete.pdf?np={{ npq }}" data-filename="Firearms Inventory - All{{ ' - NP' if np }}.pdf" {{ 'disabled' if not count }}>🖨 Print (one per page)</button>
+      <button class="primary" data-action="folder" data-list="/reports/individual.json?np={{ npq }}" data-zip="/reports/individual.zip?np={{ npq }}" {{ 'disabled' if not count }}>Save PDFs to folder…</button>
+      <button data-action="save" data-url="/reports/individual.zip?np={{ npq }}" data-filename="Firearms Datasheets{{ ' - NP' if np }}.zip" {{ 'disabled' if not count }} title="All the individual PDFs in one ZIP file">Save as ZIP…</button>
+    </div>
+
+    {% elif kind == 'complete' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/complete?np={{ npq }}" data-pdf="/reports/complete.pdf?np={{ npq }}" data-filename="Firearms Inventory - All{{ ' - NP' if np }}.pdf" {{ 'disabled' if not count }}>🖨 Print</button>
+      <button class="primary" data-action="save" data-url="/reports/complete.pdf?np={{ npq }}" data-filename="Firearms Inventory - All{{ ' - NP' if np }}.pdf" {{ 'disabled' if not count }}>Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'accessories' %}
+    <select id="pick{{ num }}" aria-label="Category">
+      <option value="__all__" data-filename="{{ acc_fname(none) }}">All categories</option>
+      {% for c in acc_categories %}<option value="{{ c }}" data-filename="{{ acc_fname(c) }}">{{ c }}</option>{% endfor %}
+    </select>
+    <div class="actions">
+      <button data-action="print" data-pick="#pick{{ num }}" data-url="/reports/print/accessories?category={id}" data-pdf="/reports/accessories.pdf?category={id}">🖨 Print</button>
+      <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/accessories.pdf?category={id}">Save as PDF…</button>
+    </div>
+
+    {% else %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/summary" data-pdf="/reports/summary.pdf" data-filename="Firearms Inventory Summary.pdf">🖨 Print</button>
+      <button class="primary" data-action="save" data-url="/reports/summary.pdf" data-filename="Firearms Inventory Summary.pdf">Save as PDF…</button>
+    </div>
+    {% endif %}
+    <div class="progress"></div>
+  </div>
+{% endfor %}
+</div>
+
+<div class="panel small muted">
+  <strong>Printing:</strong> the computer’s normal print dialog opens, so you can pick any installed printer.
+  <strong>Saving:</strong> Chrome and Edge ask where to save; “Save PDFs to folder…” writes one file per firearm into the folder you pick.
+  Other browsers download the file(s) to your Downloads folder instead.
+</div>
+{% endblock %}

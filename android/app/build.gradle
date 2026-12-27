@@ -1,0 +1,115 @@
+plugins {
+    id "com.android.application"
+    id "com.chaquo.python"
+}
+
+def fitRoot = file("../..")
+
+// FIT's version, from app/__init__.py (one place for every edition).
+def fitVersion = (new File(fitRoot, "app/__init__.py").text =~ /__version__\s*=\s*"([^"]+)"/)[0][1]
+def parts = fitVersion.tokenize(".").collect { it.replaceAll(/\D.*/, "") as int }
+// Each test build gets a higher number than the one before (GitHub's run number), so it updates.
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "0") as int
+def fitVersionCode = (parts[0] * 10000 + parts[1] * 100 + parts[2]) * 1000 + (buildNumber % 1000)
+
+android {
+    namespace "com.darkshadow1.fit"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.darkshadow1.fit"
+        minSdk 24
+        targetSdk 36
+        versionCode fitVersionCode
+        versionName fitVersion
+        ndk {
+            // arm64-v8a: tablets and phones; x86_64: the emulator used for testing
+            abiFilters "arm64-v8a", "x86_64"
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += layout.buildDirectory.dir("generated/fit-assets").get().asFile
+        }
+    }
+
+    // Test builds are all signed with the same key (android/fit-test.keystore), so each new test
+    // APK installs over the previous one and keeps FIT's data. A release gets its own private key.
+    // Releases are signed with FIT's private release key – a GitHub secret, never in the repository
+    // (the workflow writes it to a file and sets FIT_RELEASE_KEYSTORE / FIT_RELEASE_PASSWORD).
+    def releaseKey = System.getenv("FIT_RELEASE_KEYSTORE")
+    signingConfigs {
+        fitTest {
+            storeFile file("../fit-test.keystore")
+            storePassword "fit-test-builds"
+            keyAlias "fit-test"
+            keyPassword "fit-test-builds"
+        }
+        if (releaseKey) {
+            fitRelease {
+                storeFile file(releaseKey)
+                storePassword System.getenv("FIT_RELEASE_PASSWORD")
+                keyAlias "fit"
+                keyPassword System.getenv("FIT_RELEASE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            versionNameSuffix buildNumber ? " (test ${buildNumber})" : ""
+            // A separate app ("FIT (test)"), so a test build never replaces the real FIT or its data.
+            applicationIdSuffix ".test"
+            manifestPlaceholders = [appLabel: "FIT (test)"]
+            signingConfig signingConfigs.fitTest
+        }
+        release {
+            minifyEnabled false
+            manifestPlaceholders = [appLabel: "FIT"]
+            if (releaseKey) signingConfig signingConfigs.fitRelease
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The same requirements as the desktop apps, minus what Android does not use
+// (pywebview: the app has its own WebView; the Linux keyring).
+def androidReqs = layout.buildDirectory.file("generated/requirements-android.txt").get().asFile
+// (written while Gradle reads this file, so Chaquopy's pip step always finds it)
+def skipReqs = ["pywebview", "secretstorage", "jeepney"]
+def reqLines = new File(fitRoot, "requirements-desktop.txt").readLines().findAll { line ->
+    def name = line.trim().split(/[=<>;# ]/)[0].toLowerCase()
+    name && !line.trim().startsWith("#") && !(name in skipReqs)
+}.collect { it.split("#")[0].split(";")[0].trim() }
+androidReqs.parentFile.mkdirs()
+if (!androidReqs.exists() || androidReqs.text != reqLines.join("\n") + "\n") {
+    androidReqs.text = reqLines.join("\n") + "\n"
+}
+
+// FIT itself (the same code as every other edition), unpacked by the app on first start.
+tasks.register("fitSource", Zip) {
+    from(fitRoot) {
+        include "app/**", "migrations/**", "alembic.ini", "LICENSE", "THIRD_PARTY_LICENSES.txt"
+        include "desktop/fit_desktop.py", "desktop/secret_store.py", "desktop/selftest.py"
+        exclude "**/__pycache__/**", "**/*.pyc"
+    }
+    archiveFileName = "fit-src.zip"
+    destinationDirectory = layout.buildDirectory.dir("generated/fit-assets")
+}
+tasks.named("preBuild") { dependsOn "fitSource" }
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pip {
+            // FIT's compiled libraries, built by android/build-wheels.sh
+            options("--find-links", file("../wheels/arm64_v8a").path)
+            options("--find-links", file("../wheels/x86_64").path)
+            install("-r", androidReqs.path)
+        }
+    }
+}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}{{ f.record_number }} {{ f.title }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ f.title }} {% if f.is_sold %}<span class="badge red">SOLD</span>{% endif %}</h1>
+    <div class="muted">Record Number: <strong>{{ f.record_number }}</strong> · {{ position }} of {{ count }}</div>
+  </div>
+  <div class="recnav">
+    <a class="btn" href="{{ '/firearms/' ~ prev_id if prev_id else '#' }}" {{ 'disabled' if not prev_id }}>◀ Prev</a>
+    <select data-jump aria-label="Jump to firearm">
+      {% for j in jump %}<option value="{{ j.id }}" {{ 'selected' if j.id == f.id }}>{{ j.title }} ({{ j.record_number }}){% if j.is_sold %} – sold{% endif %}</option>{% endfor %}
+    </select>
+    <a class="btn" href="{{ '/firearms/' ~ next_id if next_id else '#' }}" {{ 'disabled' if not next_id }}>Next ▶</a>
+  </div>
+</div>
+
+<div class="toolbar noprint exports" style="margin-bottom:1rem">
+  <a class="btn primary" href="/firearms/{{ f.id }}/edit">Edit</a>
+  <a class="btn" href="/firearms/{{ f.id }}/duplicate" title="Start a new firearm with the same details">Duplicate</a>
+  <button data-action="save" data-url="/reports/datasheet/{{ f.id }}.pdf" data-filename="{{ ds_name }}">Datasheet PDF…</button>
+  <button data-action="save" data-url="/reports/datasheet/{{ f.id }}.pdf?np=1" data-filename="{{ ds_name_np }}">Datasheet (no prices) PDF…</button>
+  <button data-action="print" data-url="/reports/print/datasheet/{{ f.id }}" data-pdf="/reports/datasheet/{{ f.id }}.pdf" data-filename="{{ ds_name }}">🖨 Print datasheet</button>
+  <button data-action="print" data-url="/reports/print/datasheet/{{ f.id }}?np=1" data-pdf="/reports/datasheet/{{ f.id }}.pdf?np=1" data-filename="{{ ds_name_np }}">🖨 Print (no prices)</button>
+  <span class="progress"></span>
+</div>
+
+<div class="grid g2">
+  <div class="panel">
+    <h3>Datasheet photos</h3>
+    <div class="ds-photos">
+      {% for p in f.datasheet_photos() %}
+      <div>{% if p %}<img src="/media/{{ p.display_path }}" alt="Photo {{ loop.index }}">{% else %}Photo {{ loop.index }} not set{% endif %}</div>
+      {% endfor %}
+    </div>
+    <p class="small muted">Choose which photos appear here in the Photos section below.</p>
+  </div>
+  <div class="panel">
+    <h3>Cost</h3>
+    <dl class="kv" style="grid-template-columns:1fr">
+      <div><dt>Price paid</dt><dd>{{ f.price_paid|money or '—' }}</dd></div>
+      <div><dt>Sight / scope cost</dt><dd>{{ f.optic_cost|money or '—' }}</dd></div>
+      <div><dt>Light / laser cost</dt><dd>{{ f.light_cost|money or '—' }}</dd></div>
+      <div><dt>Linked accessories{% if f.accessories %} ({{ f.accessories|length }}){% endif %}</dt><dd>{{ f.accessories_cost|money or '—' }}</dd></div>
+      <div><dt>Work performed{% if f.work_records %} ({{ f.work_records|length }}){% endif %}</dt><dd>{{ f.work_cost|money or '—' }}</dd></div>
+      <div><dt><strong>Total firearm cost</strong></dt><dd><strong>{{ f.total_cost|money or '—' }}</strong></dd></div>
+      {% if f.is_sold %}
+      <div><dt>Sold to</dt><dd>{{ f.sold_to }}</dd></div>
+      <div><dt>Sold date</dt><dd>{{ f.sold_date|date }}</dd></div>
+      <div><dt>Sold price</dt><dd>{{ f.sold_price|money }}</dd></div>
+      {% endif %}
+    </dl>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>Details</h3>
+  <dl class="kv">
+    <div><dt>Manufacturer</dt><dd>{{ f.manufacturer_name }}</dd></div>
+    <div><dt>Model</dt><dd>{{ f.model }}</dd></div>
+    <div><dt>Serial number</dt><dd>{{ f.serial_number or '' }}</dd></div>
+    <div><dt>Style</dt><dd>{{ f.style.name if f.style }}</dd></div>
+    <div><dt>Caliber / Gauge</dt><dd>{{ f.caliber.name if f.caliber }}</dd></div>
+    <div><dt>Finish</dt><dd>{{ f.finish.name if f.finish }}</dd></div>
+    <div><dt>Action</dt><dd>{{ f.action.name if f.action }}</dd></div>
+    <div><dt>Grip / Stock</dt><dd>{{ f.grip_material.name if f.grip_material }}</dd></div>
+    <div><dt>Barrel length</dt><dd>{{ f.barrel_length or '' }}</dd></div>
+    <div><dt>Capacity</dt><dd>{{ f.capacity or '' }}</dd></div>
+    <div><dt>Location</dt><dd>{{ f.location.name if f.location }}</dd></div>
+    <div><dt>Purchased from</dt><dd>{{ f.seller.name if f.seller }}</dd></div>
+    <div><dt>City / State</dt><dd>{{ f.city_state or '' }}</dd></div>
+    <div><dt>Date purchased</dt><dd>{{ f.date_purchased|date }}</dd></div>
+    <div><dt>Sights</dt><dd>{{ f.sight_type.name if f.sight_type }}</dd></div>
+    <div><dt>Sight / scope manufacturer</dt><dd>{{ f.optic_manufacturer_name }}</dd></div>
+    <div><dt>Sight / scope model</dt><dd>{{ f.optic_model_name }}</dd></div>
+    <div><dt>Sight / scope serial</dt><dd>{{ f.optic_serial or '' }}</dd></div>
+    <div><dt>Ported</dt><dd>{{ f.ported|yesno }}</dd></div>
+    <div><dt>Compensated</dt><dd>{{ f.compensated|yesno }}</dd></div>
+    <div><dt>Threaded barrel</dt><dd>{{ f.threaded_barrel|yesno }}</dd></div>
+    <div><dt>Thread size</dt><dd title="{{ f.thread_size.description if f.thread_size else '' }}">{{ f.thread_size_name }}</dd></div>
+    <div><dt>Light / laser manufacturer</dt><dd>{{ f.light_manufacturer_name }}</dd></div>
+    <div><dt>Light / laser model</dt><dd>{{ f.light_model_name }}</dd></div>
+    <div><dt>Light / laser serial</dt><dd>{{ f.light_serial or '' }}</dd></div>
+    {% if f.year_of_manufacture %}<div><dt>Year of manufacture</dt><dd>{{ f.year_of_manufacture }}</dd></div>{% endif %}
+    {% if f.condition_grade %}<div><dt>Condition</dt><dd>{{ f.condition_grade }}</dd></div>{% endif %}
+    {% if f.cr_eligible %}<div><dt>Curio &amp; Relic</dt><dd>Eligible</dd></div>{% endif %}
+  </dl>
+  {% for label, val in [('Accessories', f.accessories_text), ('Notes', f.notes), ('Unique marks / damage', f.unique_marks), ('Prior owners', f.prior_owners)] if val %}
+  <h3>{{ label }}</h3><div class="longtext">{{ val }}</div>
+  {% endfor %}
+</div>
+
+<div class="panel" id="photos">
+  <h3>Photos ({{ f.photos|length }})</h3>
+  {% if f.photos %}
+  {% set ds = f.datasheet_photos() %}
+  <div class="ds-slots" data-firearm="{{ f.id }}" aria-label="Datasheet photos">
+    <div class="small muted ds-help">Datasheet photos – drag photos from below into the boxes, or between boxes to change the order.</div>
+    {% for n in (1, 2, 3) %}{% set p = ds[n - 1] %}
+    <div class="ds-slot" data-slot="{{ n }}" data-photo="{{ p.id if p else '' }}">
+      <span class="ds-num">{{ n }}</span>
+      {% if p %}<img src="/media/{{ p.thumb_path }}" alt="Datasheet photo {{ n }}" draggable="true">{% else %}<span class="ds-empty">Drop a photo here</span>{% endif %}
+      <button type="button" class="ds-clear small" title="Take off the datasheet" {{ 'hidden' if not p }}>✕</button>
+    </div>
+    {% endfor %}
+    <span class="small ds-status" aria-live="polite"></span>
+  </div>
+  <div class="gallery">
+    {% for p in f.photos %}
+    <figure id="photo-{{ p.id }}" draggable="true" data-photo-id="{{ p.id }}" data-thumb="/media/{{ p.thumb_path }}">
+      <div class="rotbar">
+        <form method="post" action="/firearms/{{ f.id }}/photos/{{ p.id }}/rotate" data-rotate><input type="hidden" name="dir" value="left"><button class="small" type="submit" title="Turn left">⟲</button></form>
+        <form method="post" action="/firearms/{{ f.id }}/photos/{{ p.id }}/rotate" data-rotate><input type="hidden" name="dir" value="right"><button class="small" type="submit" title="Turn right">⟳</button></form>
+      </div>
+      <img src="/media/{{ p.thumb_path }}" data-full="/media/{{ p.display_path }}" data-original="/media/{{ p.path }}" data-caption="{{ p.caption or p.original_name }}" alt="{{ p.caption or p.original_name }}" loading="lazy">
+      <span class="badge slotbadge" {{ 'hidden' if not p.datasheet_slot }}>Datasheet {{ p.datasheet_slot or '' }}</span>
+      <figcaption>
+        <form method="post" action="/firearms/{{ f.id }}/photos/{{ p.id }}">
+          <input type="text" name="caption" value="{{ p.caption or '' }}" placeholder="Caption">
+          <div class="inline" style="gap:.3rem">
+            <select name="slot" style="flex:1" data-slot-select>
+              <option value="">Not on datasheet</option>
+              {% for n in (1, 2, 3) %}<option value="{{ n }}" {{ 'selected' if p.datasheet_slot == n }}>Datasheet Photo {{ n }}</option>{% endfor %}
+            </select>
+            <button class="small" type="submit">Save</button>
+          </div>
+        </form>
+        <form method="post" action="/firearms/{{ f.id }}/photos/{{ p.id }}/delete" data-confirm="Delete this photo?" style="margin-top:.3rem">
+          <button class="small danger" type="submit">Delete</button> <span class="muted">{{ p.original_name }}</span>
+        </form>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" action="/firearms/{{ f.id }}/photos" style="margin-top:1rem">
+    <label class="dropzone"><strong>Drop photos here</strong> or click to choose – you can add many at once.
+      <input type="file" name="photos" multiple accept="image/*,.heic,.heif" style="display:block;margin:.5rem auto 0">
+      <div class="dz-files small"></div></label>
+    <button class="primary" type="submit" style="margin-top:.5rem">Upload photos</button>
+  </form>
+</div>
+
+<div class="panel" id="work">
+  <div class="pagehead" style="margin:0"><h3 style="margin:0">Work performed</h3><a class="btn small" href="/firearms/{{ f.id }}/edit#work">Edit</a></div>
+  {% if f.work_records %}
+  <table>
+    <thead><tr><th>Date</th><th>Company</th><th>Work performed</th><th class="num">Cost</th></tr></thead>
+    <tbody>{% for w in f.work_records %}
+      <tr><td class="nowrap">{{ w.date_done|date }}</td><td>{{ w.company or '' }}</td><td>{{ w.work or '' }}</td><td class="num">{{ w.cost|money }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td colspan="3">Total work performed</td><td class="num">{{ f.work_cost|money or '$0.00' }}</td></tr></tfoot>
+  </table>
+  {% else %}<p class="muted small">None recorded. Use Edit to add machining, milling, coating, porting or other work.</p>{% endif %}
+</div>
+
+<div class="grid g2">
+  <div class="panel" id="documents">
+    <h3>Documents (receipts, manuals, certificates)</h3>
+    {% if f.documents %}<table>{% for d in f.documents %}
+      <tr><td><a href="/firearms/{{ f.id }}/documents/{{ d.id }}">{{ d.original_name }}</a></td><td><span class="badge grey">{{ d.kind }}</span></td>
+      <td class="right"><form method="post" action="/firearms/{{ f.id }}/documents/{{ d.id }}/delete" data-confirm="Delete {{ d.original_name }}?"><button class="small danger">Delete</button></form></td></tr>
+    {% endfor %}</table>{% else %}<p class="muted">None.</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" action="/firearms/{{ f.id }}/documents" class="inline" style="margin-top:.75rem">
+      <div class="field"><select name="kind"><option value="receipt">Receipt</option><option value="manual">Manual</option><option value="certificate">Certificate</option><option value="other">Other</option></select></div>
+      <div class="field"><input type="file" name="files" multiple></div>
+      <button type="submit">Upload</button>
+    </form>
+  </div>
+
+  <div class="panel" id="accessories">
+    <h3>Linked accessories</h3>
+    {% if f.accessories %}<table>{% for a in f.accessories %}
+      <tr><td>{{ a.name }}{% if a.manufacturer or a.model %}<div class="small muted">{{ a.manufacturer or '' }} {{ a.model or '' }}</div>{% endif %}</td>
+      <td class="muted">{{ a.category_name }}{% if a.serial_number %}<div class="small">S/N {{ a.serial_number }}</div>{% endif %}</td><td class="num">{{ a.line_cost|money }}{% if a.qty > 1 %}<div class="small muted">{{ a.qty }} × {{ a.cost|money }}</div>{% endif %}</td>
+      <td class="right nowrap"><a class="btn small" href="/accessories/{{ a.id }}/edit?back=/firearms/{{ f.id }}">Edit</a>
+        <form method="post" action="/firearms/{{ f.id }}/accessories/{{ a.id }}/unlink" style="display:inline"><button class="small">Unlink</button></form></td></tr>
+    {% endfor %}</table>{% else %}<p class="muted">None linked.</p>{% endif %}
+    {% if loose_accessories %}
+    <form method="post" action="/firearms/{{ f.id }}/accessories" class="inline" style="margin-top:.75rem">
+      <div class="field" style="flex:1"><select name="accessory_id">{% for a in loose_accessories %}<option value="{{ a.id }}">{{ a.description }}{% if a.category %} ({{ a.category_name }}){% endif %}</option>{% endfor %}</select></div>
+      <button type="submit">Link</button>
+    </form>
+    {% endif %}
+    <p class="small"><a href="/accessories">Manage accessories</a></p>
+  </div>
+</div>
+
+<div class="grid g2 noprint">
+  <div class="panel">
+    {% if f.is_sold %}
+    <h3>Sold</h3>
+    <p>This firearm is in the sold archive and is left out of reports.</p>
+    <form method="post" action="/firearms/{{ f.id }}/unsell" data-confirm="Move this firearm back to the active inventory?"><button>Mark as not sold</button></form>
+    {% else %}
+    <h3>Mark as sold</h3>
+    <form method="post" action="/firearms/{{ f.id }}/sell" data-confirm="Mark {{ f.title }} as sold? It will be left out of reports.">
+      <div class="fields">
+        <div class="field"><label>Sold to</label><input type="text" name="sold_to" required></div>
+        <div class="field"><label>Sale date</label><input type="date" name="sold_date" required></div>
+        <div class="field"><label>Sale price</label><input type="text" inputmode="decimal" name="sold_price" required placeholder="0.00"></div>
+      </div>
+      <button type="submit">Mark as sold</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="panel">
+    <h3>Delete</h3>
+    <p class="small muted">Permanently removes this record, its photos, and documents. To keep a history, mark it as sold instead.</p>
+    <form method="post" action="/firearms/{{ f.id }}/delete" class="inline">
+      <div class="field"><label>Type the record number ({{ f.record_number }}) to confirm</label><input type="text" name="confirm" autocomplete="off"></div>
+      <button class="danger" type="submit">Delete permanently</button>
+    </form>
+  </div>
+</div>
+
+<dialog class="viewer" id="viewer">
+  <img alt="">
+  <div class="vbar"><button id="viewer-prev" type="button">◀</button><span id="viewer-cap" class="small"></span>
+    <span><a id="viewer-orig" href="#" target="_blank" class="small" style="color:#ccc">Original</a> <button id="viewer-next" type="button">▶</button> <button id="viewer-close" type="button">✕</button></span></div>
+</dialog>
+{% endblock %}

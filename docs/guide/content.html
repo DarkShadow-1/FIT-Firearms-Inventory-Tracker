@@ -1,0 +1,840 @@
+<!-- FIT Instructions Guide – the chapters. build.py adds the cover and the table of contents (from every
+     h1 and h2 with an id) and makes the PDF. Write for someone new to FIT; keep the editions together. -->
+
+<h1 id="intro">1. Introduction</h1>
+
+<h2 id="about">About FIT</h2>
+<p><strong>FIT – Firearms Inventory Tracker</strong> keeps a complete record of a private firearms collection:
+every firearm with its details and serial number, photos and documents (receipts, manuals, certificates),
+the sights, scopes, lights, lasers and other accessories, your ammunition, work done by gunsmiths, what
+everything cost, and what you have sold. From that record FIT prints datasheets and inventory lists – for
+your own records and for insurance – and exports everything to Excel.</p>
+<p>FIT treats the information as private. The whole database is encrypted, and so are serial numbers, photos,
+documents and backups. Backups are made automatically, and each one is checked after it is written.</p>
+<p>FIT is free, open-source software under the MIT License, created by DarkShadow-1 &amp; Claude. This guide
+describes FIT {{VERSION}}.</p>
+
+<h2 id="editions">The editions</h2>
+<p>FIT is one program, built for several kinds of device. Every edition has the same screens, the same
+features and the same encryption, and a <em>Transfer file</em> moves your data between any two of them.</p>
+<table>
+  <tr><th>Edition</th><th>Runs on</th><th>Who uses it</th></tr>
+  <tr><td><strong>Windows app</strong></td><td>Windows 10 and 11 (x64), Windows 11 on ARM</td><td rowspan="4">One person, on that one device. Nothing to set up, no internet needed; the data stays on the device, encrypted.</td></tr>
+  <tr><td><strong>Mac app</strong></td><td>macOS 12 or newer, Apple Silicon or Intel</td></tr>
+  <tr><td><strong>Linux app</strong></td><td>64-bit Linux (x64 or ARM64), as an AppImage</td></tr>
+  <tr><td><strong>Android app</strong></td><td>Android 7 or newer, 64-bit tablets and phones</td></tr>
+  <tr><td><strong>Docker</strong></td><td>A home server, mini PC or NAS that runs Docker</td><td>Every computer, tablet and phone on your home network, in a web browser.</td></tr>
+</table>
+<p>In this guide, the words <em>the apps</em> mean the Windows, Mac, Linux and Android apps. Where something
+works differently in one edition, it is marked like this: <span class="ed">Windows</span> <span class="ed">Mac</span>
+<span class="ed">Linux</span> <span class="ed">Android</span> <span class="ed">Docker</span>.</p>
+
+<h2 id="using-guide">Using this guide</h2>
+<ul>
+  <li><strong>New to FIT?</strong> Read chapter 2 to choose an edition, chapter 3 to install it, and chapter 4
+    to set it up. Chapter 5 then walks through every screen.</li>
+  <li><strong>Looking after FIT:</strong> chapter 7 covers backups and moving data, chapter 8 security, and
+    chapter 10 updates and maintenance.</li>
+  <li>Something not working? See <a href="#troubleshooting">Troubleshooting</a> (chapter 11). Unfamiliar word?
+    See the <a href="#glossary">Glossary</a> at the back.</li>
+  <li>FIT's own <strong>Help</strong> page (top menu) covers the same ground for the edition you are using,
+    with a search box. The button at the top of Help saves this guide as a PDF.</li>
+</ul>
+
+<!-- ================================================================================================== -->
+<h1 id="choosing">2. Choosing an edition</h1>
+
+<h2 id="which">Which edition is right for you?</h2>
+<ul>
+  <li><strong>Only you, on one computer or tablet?</strong> Use the app for that device. It is the simplest:
+    install it like any other program and start.</li>
+  <li><strong>Several people or devices in the house</strong>, or you already run a home server or NAS? Use
+    <strong>Docker</strong>. FIT then runs on the server and is opened in a browser from anywhere on your network.</li>
+  <li>You can change your mind later: export a Transfer file from one edition and open it in the other
+    (chapter 7).</li>
+</ul>
+
+<h2 id="requirements">System requirements and downloads</h2>
+<p>All downloads are on FIT's Releases page:
+<code>github.com/DarkShadow-1/FIT-Firearms-Inventory-Tracker/releases</code>.</p>
+<table>
+  <tr><th>Device</th><th>Download</th><th>Notes</th></tr>
+  <tr><td>Windows 10/11 PC with an Intel or AMD processor</td><td><code>FIT-Setup-&lt;version&gt;.exe</code></td><td>Installs for your user only; no administrator needed</td></tr>
+  <tr><td>Windows 11 on ARM (Copilot+ PCs, Surface Pro X/11, Windows in a VM on an Apple Silicon Mac)</td><td><code>FIT-Setup-&lt;version&gt;-arm64.exe</code></td><td>Windows 11 only. The x64 installer also runs there, more slowly</td></tr>
+  <tr><td>Mac with Apple Silicon (M1 or newer)</td><td><code>FIT-&lt;version&gt;-mac-arm64.dmg</code></td><td>macOS 12 Monterey or newer</td></tr>
+  <tr><td>Mac with an Intel processor</td><td><code>FIT-&lt;version&gt;-mac-intel.dmg</code></td><td>macOS 12 or newer</td></tr>
+  <tr><td>Linux PC (Intel/AMD)</td><td><code>FIT-&lt;version&gt;-linux-x64.AppImage</code></td><td rowspan="2">glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Linux Mint 21, Fedora 36, openSUSE Leap 15.6, Raspberry Pi OS Bookworm (64-bit) or newer</td></tr>
+  <tr><td>Linux on ARM (Raspberry Pi 4/5 with 4 GB+, ARM laptops)</td><td><code>FIT-&lt;version&gt;-linux-arm64.AppImage</code></td></tr>
+  <tr><td>Android tablet or phone</td><td><code>FIT-&lt;version&gt;-android.apk</code></td><td>Android 7 or newer, 64-bit (practically every device of recent years)</td></tr>
+  <tr><td>Server or NAS with Docker</td><td>Image <code>ghcr.io/darkshadow-1/fit</code></td><td>Docker Engine 24+ with Docker Compose 2.23.1+, Linux or macOS, x86-64 or ARM64</td></tr>
+</table>
+<div class="tip"><p><strong>Which processor do I have?</strong> Windows: <em>Settings → System → About → System type</em>
+says "x64-based" or "ARM-based". Mac: <em>Apple menu → About This Mac</em> shows "Chip: Apple M…" or
+"Processor: … Intel". Linux: the command <code>uname -m</code> prints <code>x86_64</code> (x64) or
+<code>aarch64</code> (ARM64).</p></div>
+<p>There is no iPhone or iPad app: Apple only allows apps from its App Store or with a paid developer
+membership. On an iPhone or iPad, use the Docker version in Safari.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="install">3. Installation</h1>
+
+<h2 id="install-windows">Windows</h2>
+<ol>
+  <li>Download <code>FIT-Setup-&lt;version&gt;.exe</code> (or <code>…-arm64.exe</code> for Windows on ARM) from the Releases page.</li>
+  <li>Run it. The installer is not signed with a paid certificate, so Windows SmartScreen may say
+    <em>"Windows protected your PC"</em>: click <strong>More info → Run anyway</strong>.</li>
+  <li>It installs for your user only (no administrator needed) and adds <strong>FIT</strong> to the Start menu.</li>
+  <li>Start FIT and continue with chapter 4, <a href="#setup">First setup</a>.</li>
+</ol>
+<table class="kv">
+  <tr><td>Your data</td><td><code>%LOCALAPPDATA%\FIT</code> – the encrypted database, photos, settings and <code>fit.log</code>. Uninstalling FIT does not delete it.</td></tr>
+  <tr><td>Keys</td><td>Windows Credential Manager, item "FIT - Firearms Inventory Tracker". Never delete it.</td></tr>
+  <tr><td>Backups</td><td><em>Documents\FIT Backups</em> by default</td></tr>
+  <tr><td>PDFs</td><td>FIT's own PDF engine (Chrome headless shell, in the <code>pdf-engine</code> folder); on ARM, Microsoft Edge</td></tr>
+  <tr><td>Browser instead of the window</td><td>Start <code>FIT.exe --browser</code></td></tr>
+</table>
+
+<h2 id="install-mac">Mac</h2>
+<ol>
+  <li>Download the <code>.dmg</code> for your Mac (Apple Silicon or Intel), open it and drag <strong>FIT</strong> onto <strong>Applications</strong>.</li>
+  <li><strong>First start only:</strong> FIT is not signed with a paid Apple certificate, so macOS blocks it.
+    Open FIT once (macOS says it can't be checked), then go to <strong>System Settings → Privacy &amp;
+    Security</strong>, scroll down to <em>"FIT" was blocked…</em> and click <strong>Open Anyway</strong>.
+    (Or in Terminal: <code>xattr -dr com.apple.quarantine /Applications/FIT.app</code>.)</li>
+  <li>macOS asks whether FIT may use its <strong>Keychain</strong> item – click <strong>Always Allow</strong>.
+    It may also ask about the <strong>Documents</strong> folder (for backups) – click <strong>Allow</strong>.</li>
+</ol>
+<table class="kv">
+  <tr><td>Your data</td><td><code>~/Library/Application Support/FIT</code>. Deleting the app does not delete it.</td></tr>
+  <tr><td>Keys</td><td>macOS Keychain (Keychain Access → login → "FIT - Firearms Inventory Tracker"). Never delete it.</td></tr>
+  <tr><td>Printing</td><td><strong>Print</strong> opens the PDF in <strong>Preview</strong>; choose the printer there (File → Print, ⌘P)</td></tr>
+</table>
+<div class="note"><p>If you ever click <strong>Deny</strong> on the Keychain question, FIT can't open its database: choose
+<strong>Quit</strong>, start FIT again and click <strong>Always Allow</strong>. Each update looks like a new app to
+macOS, so it asks again.</p></div>
+
+<h2 id="install-linux">Linux</h2>
+<ol>
+  <li>Download the AppImage for your computer, for example into a <code>~/Applications</code> folder.</li>
+  <li>Make it executable: right-click → <em>Properties → Permissions → Allow executing file as program</em>, or
+    <code>chmod +x FIT-&lt;version&gt;-linux-x64.AppImage</code>.</li>
+  <li>Double-click it (or run it from a terminal). FIT adds itself to your <strong>applications menu</strong>
+    ("FIT – Firearms Inventory Tracker"), so next time start it from there.</li>
+  <li>FIT opens in your <strong>web browser</strong>.</li>
+</ol>
+<p><strong>How the Linux app works.</strong> FIT runs in the background on this computer only
+(<code>127.0.0.1</code>), so nothing is reachable from your network, and opens a browser tab with a one-time
+link. Only that tab can use FIT. Use <strong>Quit</strong> on FIT's menu bar to close it – closing the tab
+leaves it running. If you restart the browser, start FIT from the menu again.</p>
+<table class="kv">
+  <tr><td>Your data</td><td><code>~/.local/share/FIT</code>, readable only by you</td></tr>
+  <tr><td>Keys</td><td>The system keyring: GNOME Keyring or KDE Wallet. If no keyring is running, FIT keeps its keys in <code>secrets.json</code> in the data folder and <em>Admin → About → Keys kept in</em> says so; then use full-disk encryption (LUKS) or install a keyring.</td></tr>
+  <tr><td>Saving files</td><td>PDFs, exports and Transfer files are browser downloads (usually <em>Downloads</em>)</td></tr>
+  <tr><td>Doesn't start?</td><td>Ubuntu 22.04: <code>sudo apt install libfuse2</code>, or run with <code>--appimage-extract-and-run</code></td></tr>
+</table>
+
+<h2 id="install-android">Android</h2>
+<ol>
+  <li>On the tablet or phone, open the Releases page and download <code>FIT-&lt;version&gt;-android.apk</code>.</li>
+  <li>Open the downloaded file. The first time, Android asks to allow installing apps from your browser or
+    Files app (<em>Settings → Apps → Special access → Install unknown apps</em>) – allow it, then tap
+    <strong>Install</strong>.</li>
+  <li>Open <strong>FIT</strong>.</li>
+</ol>
+<p>FIT runs entirely on the device: its own server runs inside the app, on <code>127.0.0.1</code>, and only
+FIT's own screen can use it.</p>
+<table class="kv">
+  <tr><td>Your data</td><td>FIT's private app storage, which no other app can read. <strong>Uninstalling the app deletes it</strong> – keep backups, or make a Transfer file first.</td></tr>
+  <tr><td>Keys</td><td>Sealed by the <strong>Android Keystore</strong>, a key in the device's secure hardware that can't be copied out</td></tr>
+  <tr><td>Backups</td><td><code>Documents/FIT Backups</code> on the device (My Files → Internal storage → Documents) – they stay if the app is removed, and can be copied to a computer over USB</td></tr>
+  <tr><td>Photos</td><td><em>Add photos</em> offers the camera and the gallery. Photos taken from FIT go straight into FIT, encrypted – never into the Gallery or a cloud photo backup.</td></tr>
+  <tr><td>Saving and printing</td><td>Save buttons open Android's Save or folder screen (Downloads, Google Drive, an SD card…). <strong>Print</strong> opens Android printing: a printer, or <em>Save as PDF</em>.</td></tr>
+</table>
+
+<h2 id="install-docker">Docker</h2>
+<div class="warn"><p><strong>Home network or VPN only.</strong> FIT is made to be used on your own network. To use it
+away from home, connect to your home network with a VPN first (WireGuard, Tailscale, OpenVPN, or your
+router's or NAS's VPN). <strong>Never forward FIT's ports (8443, 8081) on your router, and don't publish FIT
+through a public reverse proxy or tunnel.</strong> FIT has a sign-in, lockouts and encryption, but it isn't
+built or tested to face the whole internet.</p></div>
+<p>The Docker version runs as two containers: <strong>fit-app</strong> (FIT) and <strong>fit-caddy</strong>
+(HTTPS). You need Docker Engine 24 or newer with Docker Compose 2.23.1 or newer (check with
+<code>docker compose version</code>), ports 8443 and 8081 free, and a folder for backups – ideally a NAS share
+mounted on the Docker computer.</p>
+
+<h3 id="docker-installer">With the installer</h3>
+<p>On the Docker computer (or over <code>ssh</code>):</p>
+<pre><code>curl -fsSL -o install.sh \
+  https://raw.githubusercontent.com/DarkShadow-1/FIT-Firearms-Inventory-Tracker/main/install.sh
+bash install.sh</code></pre>
+<p>If Docker says <em>permission denied</em>, run <code>sudo bash install.sh</code> or add yourself to the
+docker group (<code>sudo usermod -aG docker $USER</code>, then log out and in). The installer asks:</p>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>Install FIT in</td><td>The folder for FIT's files – default <code>/opt/fit</code></td></tr>
+  <tr><td>IP address or name you'll type in the browser</td><td>This computer's IP address on your network, e.g. <code>192.168.1.50</code> (suggested), or a local name like <code>fit.lan</code></td></tr>
+  <tr><td>Folder for backups</td><td>A full path, e.g. a NAS share mounted at <code>/mnt/nas/backups/fit</code></td></tr>
+  <tr><td>Time zone</td><td>e.g. <code>America/New_York</code> – used for the backup time and dates</td></tr>
+  <tr><td>HTTPS port / certificate port</td><td>Keep 8443 and 8081 unless something else uses them</td></tr>
+</table>
+<p>The installer makes the encryption keys and the backup password, writes <code>docker-compose.yml</code> and
+<code>.env</code>, starts FIT and prints the address to open, e.g. <code>https://192.168.1.50:8443</code>.</p>
+
+<h3 id="docker-manager">With Dockhand, Portainer or another Docker manager</h3>
+<ol>
+  <li>Make four secrets: run <code>openssl rand -hex 32</code> four times. Use them for
+    <code>FIT_DB_KEY</code>, <code>FIT_BACKUP_PASSWORD</code>, <code>FIT_SESSION_SECRET</code> and
+    <code>FIT_ENCRYPTION_KEY</code>, and save all four in a password manager.</li>
+  <li>Create a stack from FIT's <code>docker-compose.yml</code> (from the repository), with the environment
+    variables from <code>.env.example</code> – at least <code>FIT_HOST</code>, the four secrets,
+    <code>FIT_BACKUP_PATH</code> (a folder that already exists on the Docker host) and <code>TZ</code>.
+    See <a href="#env-reference">Docker settings (.env)</a> at the back for all of them.</li>
+  <li>Deploy. Admin → About should show <em>Database: Encrypted file – SQLCipher …</em>.</li>
+</ol>
+
+<h3 id="docker-cert">Trusting FIT's certificate</h3>
+<p>FIT's HTTPS certificate comes from its own small certificate authority (made by Caddy), so browsers warn
+until each device trusts it. Browse to <code>http://YOUR_IP:8081</code>; this downloads
+<code>FIT-root-ca.crt</code>. Then:</p>
+<ul>
+  <li><strong>Windows (Chrome, Edge):</strong> double-click the file → <em>Install Certificate…</em> → <em>Local Machine</em>
+    → <em>Place all certificates in the following store</em> → <strong>Trusted Root Certification Authorities</strong> → Finish. Restart the browser.</li>
+  <li><strong>macOS:</strong> double-click → add to the <em>System</em> keychain → open it in Keychain Access → <em>Trust</em> → <em>Always Trust</em>.</li>
+  <li><strong>Firefox:</strong> Settings → Privacy &amp; Security → Certificates → View Certificates → Authorities → Import.</li>
+  <li><strong>iPhone / iPad:</strong> open the address in Safari, install the profile (Settings → <em>Profile Downloaded</em>), then Settings → General → About → Certificate Trust Settings → turn it on.</li>
+  <li><strong>Android:</strong> Settings → Security → <em>Encryption &amp; credentials</em> → <em>Install a certificate</em> → <em>CA certificate</em>.</li>
+</ul>
+<p>Then open <code>https://YOUR_IP:8443</code>.</p>
+
+<h3 id="docker-env-safe">Keep <code>.env</code> safe</h3>
+<p>The keys are in <code>.env</code> (in the install folder, or in the stack's environment). Copy it into a
+password manager. None of the keys can be recovered: <code>FIT_DB_KEY</code> opens the database,
+<code>FIT_BACKUP_PASSWORD</code> opens the backups and <code>FIT_ENCRYPTION_KEY</code> opens serial numbers,
+photos and documents. Never change them.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="setup">4. First setup</h1>
+
+<h2 id="first-start">The first start</h2>
+<p>The first time FIT opens, it asks you to <strong>create your login</strong>: a username and a password of 10
+or more characters. FIT is for one person, so there is one login.</p>
+<p>The <strong>Require sign-in</strong> switch is on by default. Turn it off and FIT opens straight to the
+dashboard. That suits an app on a device only you use. <span class="ed">Docker</span> With sign-in off, anyone
+on your network can open FIT; a password is still set and asked for to reset the database, to replace the
+data from a Transfer file, and to turn sign-in back on.</p>
+
+<h2 id="write-down">Write down the backup password</h2>
+<p>Go to <strong>Admin → Show backup password</strong> and write the password down somewhere safe,
+<strong>off this device</strong> (a password manager, or on paper in your safe). It opens your backups – on a
+new computer, after reinstalling the operating system, or if this device is lost. <span class="ed">Docker</span>
+It is <code>FIT_BACKUP_PASSWORD</code> in <code>.env</code>; save the whole <code>.env</code> instead.</p>
+
+<h2 id="bring-data">Bringing in your data</h2>
+<p>There are three ways to fill FIT:</p>
+<ul>
+  <li><strong>Type it in:</strong> <strong>+ Add</strong> in the top menu adds one firearm at a time (chapter 5).</li>
+  <li><strong>Import a spreadsheet</strong> – if you already keep your inventory in a spreadsheet (below).</li>
+  <li><strong>Transfer from another FIT</strong> – a <code>.fit</code> file from another copy of FIT (chapter 7).</li>
+</ul>
+
+<h3 id="import">Importing a spreadsheet</h3>
+<p>If you already keep your collection in a spreadsheet, you don't have to type it all in again. The
+<strong>FIT Example Spreadsheet.xlsx</strong> is the layout FIT reads automatically. Download it from the
+<strong>Import</strong> page (<em>Download FIT Example Spreadsheet.xlsx…</em>). It has three worksheets:</p>
+<table>
+  <tr><th>Worksheet</th><th>What it's for</th></tr>
+  <tr><td><strong>Instructions</strong></td><td>Explains the spreadsheet and what each column means</td></tr>
+  <tr><td><strong>Firearms_List</strong></td><td>One row per firearm, one column per field – copy your own data in here</td></tr>
+  <tr><td><strong>Index_Lists</strong></td><td>The values for the drop-down fields (styles, manufacturers, calibers, locations, sellers…). Change them to match your collection; they become FIT's drop-down lists.</td></tr>
+</table>
+<ol>
+  <li>Fill in <em>Firearms_List</em> (and adjust <em>Index_Lists</em>), and save the file.</li>
+  <li>On the <strong>Import</strong> page, choose the file and click <strong>Upload and preview</strong>. Nothing is saved yet.</li>
+  <li>The preview lists the firearms to be imported, and warns about values that aren't in your lists (with
+    likely typos), serial numbers used more than once, and sellers whose City/State differ.</li>
+  <li>Click <strong>Import … firearms</strong>.</li>
+</ol>
+<div class="note"><p>The import is for <strong>getting started</strong>: it needs an empty FIT (a new install, or after
+<em>Admin → Reset database</em>). After that, add and change firearms in FIT itself. Photos and documents are
+added on each firearm's page.</p></div>
+
+<h2 id="setup-recovery">Password recovery and backup alerts</h2>
+<p>Two optional settings are worth doing now, before you need them:</p>
+<ul>
+  <li><strong>Backup alerts</strong> (<em>Admin → Backup alerts</em>) tell you if a backup fails or is late – by
+    Home Assistant, ntfy, any webhook, or email (chapter 7).</li>
+  <li><strong>Password recovery</strong> (<em>Admin → Password recovery</em>, shown while sign-in is on) lets you
+    reset a forgotten password with a code sent by email (chapter 8). <span class="ed">Windows</span>
+    <span class="ed">Mac</span> <span class="ed">Linux</span> <span class="ed">Android</span> The apps have no
+    other way to reset a forgotten FIT password.</li>
+</ul>
+
+<!-- ================================================================================================== -->
+<h1 id="using">5. Using FIT</h1>
+
+<h2 id="menu">The menu bar</h2>
+<p>The menu bar stays at the top while you scroll.</p>
+<table>
+  <tr><th>Item</th><th>What it does</th></tr>
+  <tr><td>Dashboard</td><td>The home page: counts, costs, backup status, update notes</td></tr>
+  <tr><td>Firearms</td><td>The list of firearms, with search, filters and sorting</td></tr>
+  <tr><td>+ Add</td><td>Add a new firearm</td></tr>
+  <tr><td>Ammo</td><td>Ammunition on hand</td></tr>
+  <tr><td>Accessories</td><td>Accessories, plus every sight/scope and light/laser recorded on a firearm</td></tr>
+  <tr><td>Reports</td><td>Datasheets, inventory PDFs, summary and accessories reports</td></tr>
+  <tr><td>Lists</td><td>The drop-down lists (styles, manufacturers, calibers, locations…)</td></tr>
+  <tr><td>Import</td><td>Import firearms from a spreadsheet</td></tr>
+  <tr><td>Admin</td><td>Settings, backups, alerts, security, updates, transfer, exports, reset, about</td></tr>
+  <tr><td>Help</td><td>Help for every screen, and this guide as a PDF</td></tr>
+  <tr><td>Search box</td><td>Searches everything</td></tr>
+  <tr><td>☀ / ☾</td><td>Light or dark mode (PDFs and printouts always stay light)</td></tr>
+  <tr><td>Sign out</td><td>Ends your session (hidden while sign-in is off)</td></tr>
+  <tr><td>Quit <span class="ed">apps</span></td><td>Closes FIT. Saved changes are kept; an unsaved form is lost.</td></tr>
+</table>
+<p><strong>On a phone</strong> (a narrow screen held upright) FIT rearranges itself: a <strong>☰ Menu</strong> button
+opens the menu, the firearms list shows each firearm as a card, and forms stack in one column. Turn the
+phone sideways for the full layout.</p>
+
+<h2 id="dashboard">Dashboard</h2>
+<ul>
+  <li><strong>Count boxes:</strong> total firearms, then PCCs, pistols, revolvers, rifles, shotguns and other
+    styles. Only active (not sold) firearms are counted. Click a box to list just that type.</li>
+  <li><strong>Jump to firearm…</strong> opens any firearm; <strong>+ Add firearm</strong> starts a new one.</li>
+  <li><strong>Cost of active firearms</strong> (firearms, sights, lights, accessories, work performed),
+    <strong>Sold</strong> totals, <strong>By caliber</strong>, <strong>Ammo on hand</strong>,
+    <strong>Recently added</strong> and <strong>Backups</strong>. The cost, sold, ammo and recently-added boxes
+    can be hidden (<em>Admin → Settings → Dashboard</em>).</li>
+  <li>A note appears at the top when a <strong>new version of FIT</strong> is available (chapter 10), and red or
+    yellow warnings when a backup is late or the backup folder is on the same drive as FIT.</li>
+</ul>
+
+<h2 id="search">Search</h2>
+<p>Type in the <strong>Search…</strong> box at the top of every page and press Enter. FIT searches firearms
+(sold ones too), sights and lights, accessories, ammo, work performed and document names – make, model,
+serial numbers, caliber, location, notes, companies and more. Type several words to narrow it: every word
+must match. Serial numbers match with or without spaces and dashes. Results are grouped by kind with the
+matching words highlighted.</p>
+
+<h2 id="firearms-list">The firearms list</h2>
+<ul>
+  <li>Each row shows the firearm's first datasheet photo, record number, make and model, style, caliber,
+    serial number, location, sight and total cost.</li>
+  <li><strong>Search</strong>, <strong>Style</strong>, <strong>Caliber / gauge</strong> and <strong>Location</strong>
+    narrow the list; <strong>Show</strong> picks <em>Active</em>, <em>Sold (archive)</em> or <em>All</em>;
+    <strong>Sort by</strong> picks inventory order (manufacturer, model, serial) or record number. Click
+    <strong>Apply</strong>.</li>
+  <li>Click a <strong>column heading</strong> to sort by it (again to reverse). FIT remembers it.</li>
+  <li><strong>Big collections:</strong> with more than 100 firearms the list comes in pages of 100, with
+    <strong>◀ Prev</strong>, page numbers, <strong>Next ▶</strong> and <strong>Show all</strong>. A column heading
+    sorts the page shown; <em>Sort by</em> orders every page. The Accessories list works the same way.</li>
+  <li><strong>Bulk edit:</strong> tick firearms (or the heading box for all shown) and click <strong>Edit
+    selected</strong> to change their storage location, style, caliber, finish, action, grip material,
+    condition grade or Curio &amp; Relic setting at once, or to add a line to their notes.</li>
+</ul>
+
+<h2 id="add-edit">Adding and editing a firearm</h2>
+<ul>
+  <li><strong>+ Add</strong> opens an empty form; <strong>Edit</strong> on a firearm's page opens it filled in.
+    Click <strong>Add firearm</strong> / <strong>Save changes</strong> at the bottom.</li>
+  <li><strong>Style</strong>, <strong>Manufacturer</strong> and <strong>Model</strong> are required.</li>
+  <li>The <strong>record number</strong> (001, 002…) is filled in for you and is never reused, even after a delete.</li>
+  <li>Choosing <strong>Purchased from</strong> fills in <strong>City / State</strong> from the seller list.</li>
+  <li>Prices are plain numbers such as <code>649.99</code>; totals update as you type.</li>
+  <li><strong>Barrel:</strong> Ported, Compensated and Threaded Barrel are Yes/No. The thread size is only
+    available when Threaded Barrel is Yes.</li>
+  <li><strong>Sight / Scope</strong> (type, manufacturer, model, serial, cost) and <strong>Light / Laser</strong>
+    (manufacturer, model, serial, cost): the model list shows the chosen manufacturer's models, and the costs
+    count towards the firearm's total.</li>
+  <li><strong>Work performed:</strong> one row per job – company, work, date, cost. <em>+ Add another job</em> adds a
+    row. The costs are added to the firearm's total and appear on the datasheet.</li>
+  <li>The text boxes at the bottom – <em>Accessories</em>, <em>Notes</em>, <em>Unique marks / damage</em>,
+    <em>Prior owners</em> – take free text.</li>
+  <li><strong>+ Add new…</strong> at the end of every drop-down adds a missing value to its list without leaving
+    the form.</li>
+  <li><strong>Duplicate</strong> (on a firearm's page) starts a new firearm with the same details – handy for a
+    second one of the same model. Serial numbers, purchase and sale details, notes, photos and documents are
+    not copied.</li>
+</ul>
+
+<h3 id="serials">Serial numbers and the duplicate check</h3>
+<p>Every serial number is stored encrypted. When you save, FIT compares it with every other serial it holds
+(ignoring capitals, spaces and dashes). If it matches one from the same – or an unknown – manufacturer, FIT
+shows where it is already used and offers <strong>Save anyway</strong> or <strong>Go back</strong>.
+<em>Admin → Duplicate serial numbers</em> lists any duplicates that already exist.</p>
+
+<h2 id="firearm-page">The firearm page</h2>
+<ul>
+  <li><strong>◀ Prev / Next ▶</strong> and the jump list move between firearms.</li>
+  <li><strong>Edit</strong>, <strong>Duplicate</strong>, <strong>Datasheet PDF…</strong> (with or without prices) and
+    <strong>🖨 Print datasheet</strong>.</li>
+  <li><strong>Cost</strong> shows each part of the total; <strong>Details</strong> shows every field.</li>
+  <li>Further down: photos, documents, linked accessories, work performed, <em>Mark as sold</em> and <em>Delete</em>.</li>
+</ul>
+
+<h3 id="photos">Photos</h3>
+<ul>
+  <li><strong>Drop photos here or click to choose</strong>, then <strong>Upload photos</strong>. Many at once is
+    fine, and iPhone HEIC photos work. <span class="ed">Android</span> The camera is offered too.</li>
+  <li>FIT removes the <strong>GPS location</strong> phones record in photos, keeping the date taken and camera.</li>
+  <li><strong>Datasheet photos:</strong> drag photos into the three boxes at the top – box 1 is the first photo on
+    the datasheet. ⟲ / ⟳ turn a photo; a caption can be typed under each photo.</li>
+  <li>Click a photo to view it large; ◀ ▶ step through them.</li>
+</ul>
+
+<h3 id="documents">Documents</h3>
+<p>Keep receipts, manuals, certificates and other files with a firearm: choose the type, pick the file and
+click <strong>Upload</strong>. Click a document's name to open it. Documents are encrypted like photos.</p>
+
+<h3 id="sold">Marking a firearm as sold</h3>
+<p>Fill in <strong>Sold to</strong>, <strong>Sale date</strong> and <strong>Sale price</strong> on the firearm page and
+click <strong>Mark as sold</strong>. Sold firearms keep all their details but are left out of counts, totals and
+reports; find them with <em>Firearms → Show → Sold</em>. <strong>Mark as not sold</strong> puts one back.</p>
+
+<h3 id="delete">Deleting a firearm</h3>
+<p>At the bottom of the firearm page, type the record number and click <strong>Delete permanently</strong>.
+The firearm, its photos and documents are removed for good. To keep a history, mark it as sold instead.</p>
+
+<h2 id="accessories">Accessories</h2>
+<p>The Accessories page lists every separate accessory, plus every sight/scope and light/laser recorded on
+a firearm, in A–Z order.</p>
+<ul>
+  <li><strong>Add accessory:</strong> name (required), category, manufacturer, model, serial number, quantity,
+    cost (each), location, the firearm it belongs to, and notes. A blank location means <em>same as the
+    firearm</em>.</li>
+  <li><strong>Quantity:</strong> six identical magazines are one row with quantity 6; the row's cost is quantity ×
+    cost each. An item with a serial number is always quantity 1 – tick <em>Add as separate items</em> to add
+    several.</li>
+  <li><strong>Split</strong> moves some of a quantity to a firearm or another location (e.g. 4 of 6 magazines).</li>
+  <li><strong>Move to storage</strong> (on a sight or light's Edit page) takes it off the firearm and keeps it as an
+    accessory; <strong>Install on firearm…</strong> (on an accessory's Edit page) does the reverse, moving any
+    sight or light already there to storage.</li>
+  <li><strong>History</strong> at the bottom of every Edit page shows when an item was added, moved, split,
+    installed or taken off.</li>
+  <li><strong>Category</strong> can be picked in any row; it saves straight away. <strong>Search</strong> and the
+    <strong>Show / Category / Firearm / Location</strong> filters narrow the list; the bottom lines show the cost
+    of what's listed. <strong>Bulk edit</strong> changes the location or category of many at once.</li>
+  <li><strong>Print / Save as PDF</strong> on this page prints exactly what is shown.</li>
+  <li>An accessory linked to a firearm adds its cost to that firearm's total.</li>
+</ul>
+
+<h2 id="ammo">Ammo</h2>
+<ul>
+  <li><strong>Add ammo:</strong> caliber/gauge, brand, load (e.g. 124gr FMJ), quantity, location and notes.</li>
+  <li>Change a row and click its <strong>Save</strong>; ✕ deletes it.</li>
+  <li><strong>Quick adjust:</strong> type a number of rounds to add (or a negative number such as <code>-50</code>
+    to subtract) and click <strong>Apply</strong>.</li>
+</ul>
+
+<h2 id="lists">Drop-down lists</h2>
+<ul>
+  <li><strong>Lists</strong> shows every drop-down list: styles, manufacturers, models, finishes, calibers,
+    actions, grip materials, locations, sight types, sight and light manufacturers and models, sellers,
+    thread sizes and accessory categories.</li>
+  <li><strong>Add</strong> an entry; set its <strong>Order</strong> (lower numbers first, 0 = alphabetical); untick
+    <strong>Active</strong> to hide it from the forms without deleting it.</li>
+  <li><strong>Delete</strong> appears only for entries nothing uses.</li>
+  <li><strong>Merge</strong> fixes duplicates and typos: every record using the first entry is switched to the
+    second, then the first is removed.</li>
+</ul>
+
+<!-- ================================================================================================== -->
+<h1 id="reports">6. Reports and exports</h1>
+
+<h2 id="report-list">The reports</h2>
+<table>
+  <tr><th>#</th><th>Report</th><th>What it is</th></tr>
+  <tr><td>1</td><td>All Individual PDF Datasheets</td><td>Every firearm on its own datasheet. Print one per page, save a ZIP, or save one PDF per firearm into a folder.</td></tr>
+  <tr><td>2</td><td>… w/No Price</td><td>The same without prices</td></tr>
+  <tr><td>3</td><td>Complete Inventory PDF Datasheet</td><td>One PDF with every datasheet, one per page</td></tr>
+  <tr><td>4</td><td>… w/No Price</td><td>The same without prices</td></tr>
+  <tr><td>5</td><td>Single Individual Datasheet</td><td>Pick one firearm</td></tr>
+  <tr><td>6</td><td>… w/No Price</td><td>The same without prices</td></tr>
+  <tr><td>7</td><td>Firearms Inventory Summary</td><td>One line per firearm, with the grand total</td></tr>
+  <tr><td>8</td><td>Accessories</td><td>All accessories, or one category, grouped with subtotals</td></tr>
+</table>
+<ul>
+  <li>Only active firearms are included. The <em>no price</em> versions are handy for sharing.</li>
+  <li><strong>Save as PDF…</strong> asks where to save; <strong>🖨 Print</strong> opens the print dialog.
+    <span class="ed">Mac</span> Print opens the PDF in Preview. <span class="ed">Android</span> Print opens Android
+    printing.</li>
+  <li>Very large reports (hundreds of pages) can take a minute to make; the pointer shows FIT is working.</li>
+</ul>
+
+<h2 id="exports">Excel and CSV export</h2>
+<p><em>Admin → Maintenance</em>: <strong>Export to Excel…</strong> saves every firearm (all fields, sights, lights and
+work performed), accessory, ammo entry and job in a workbook with Firearms, Ammo, Accessories and Work
+Performed sheets. <strong>Export CSV…</strong> saves the firearms as a CSV file.</p>
+<div class="warn"><p>Exports and saved PDFs are <strong>not encrypted</strong> and show serial numbers in plain text.
+Keep them on an encrypted drive (BitLocker, FileVault, LUKS) and delete them when you no longer need them.</p></div>
+
+<!-- ================================================================================================== -->
+<h1 id="backups">7. Backups, restore and Transfer</h1>
+
+<h2 id="backup-vs-transfer">Backup files and Transfer files</h2>
+<p>Both are <code>.fit</code> files holding <em>everything</em> – firearms, sights and lights, accessories, ammo,
+work performed, history, lists, photos and documents – encrypted with AES-256. Either can be opened by any
+edition of FIT. The difference is who makes them and which password opens them:</p>
+<table>
+  <tr><th></th><th>Backup file</th><th>Transfer file</th></tr>
+  <tr><td>Made</td><td>By FIT, automatically on a schedule, and with <em>Back up now</em></td><td>By you, with <em>Admin → Transfer → Export</em></td></tr>
+  <tr><td>Name</td><td><code>fit-backup-YYYYMMDD-HHMMSS.fit</code> in the backup folder</td><td><code>FIT-transfer-….fit</code>, wherever you save it</td></tr>
+  <tr><td>Password</td><td>The device's <strong>backup password</strong> – the same for every backup</td><td>A password <strong>you choose</strong> for that file (8+ characters)</td></tr>
+  <tr><td>Kept</td><td>The newest 30 (adjustable); older ones are deleted</td><td>Until you delete it</td></tr>
+  <tr><td>Use it to</td><td><strong>Go back</strong> to how things were – after a mistake, a broken or lost device</td><td><strong>Move or copy</strong> your inventory to <strong>another</strong> FIT – a new computer, a tablet, Docker</td></tr>
+</table>
+<ul>
+  <li>Restoring or importing either kind <strong>replaces</strong> everything in that copy of FIT – it doesn't
+    merge. A backup of what was there is made first.</li>
+  <li>Logins, the audit log and settings belong to each copy and are not carried over.</li>
+  <li>Nobody, FIT included, can open the files without their password. Write the passwords down.</li>
+</ul>
+
+<h2 id="backup-settings">Automatic backups</h2>
+<ul>
+  <li><strong>How often</strong> (<em>Admin → Backups</em>): daily, weekly, every 2 weeks, monthly (same day each
+    month) or every N days. <span class="ed">apps</span> The apps back up while they are open, when the last
+    backup is that old. <span class="ed">Docker</span> At <code>FIT_BACKUP_TIME</code> (default 02:30) on the
+    due day.</li>
+  <li><strong>Keep this many</strong> (default 30): after each backup the oldest beyond that number are deleted.</li>
+  <li><strong>Backup folder:</strong> <span class="ed">apps</span> type a path or click <em>Choose…</em> (default
+    <em>Documents/FIT Backups</em>). A NAS or cloud-synced folder (OneDrive, iCloud, Dropbox, Google Drive,
+    Synology Drive) keeps copies off the device. <span class="ed">Docker</span> <code>FIT_BACKUP_PATH</code>.</li>
+  <li><strong>Back up now</strong> makes one immediately.</li>
+  <li><strong>Every backup is checked</strong> right after it's written: FIT reads the whole file back with the
+    backup password and makes sure it is complete. Admin shows <em>Last check: ✓ Passed</em> and a ✓ next to
+    each checked backup. A backup that fails is deleted and shown as ✗ Failed with the reason.</li>
+  <li>The dashboard shows a red warning when a backup is 3 or more days late, and a yellow one if the backup
+    folder is on the same drive as FIT.</li>
+</ul>
+
+<h2 id="restore">Restoring a backup</h2>
+<p><strong>Restore…</strong> next to a backup in <em>Admin → Backups</em> opens it with the backup password, shows
+what's in it, and then replaces everything in FIT with it. <span class="ed">Docker</span> From the command line:</p>
+<pre><code>docker exec -it fit-app ./entrypoint.sh list-backups
+docker exec -it fit-app ./entrypoint.sh restore /backups/fit-backup-YYYYMMDD-HHMMSS.fit</code></pre>
+<p><strong>On a new device</strong> (the old one is gone): install FIT, then <em>Admin → Transfer → Open file</em>,
+choose the backup and type the backup password you wrote down.</p>
+
+<h2 id="transfer">Transfer between FIT copies</h2>
+<ol>
+  <li>In the copy that has the data: <strong>Admin → Transfer</strong>, type a password (twice) and click
+    <strong>Export to file…</strong>.</li>
+  <li>Copy the file to the other device (USB stick, network share, cloud folder).</li>
+  <li>There: <strong>Admin → Transfer → Open file…</strong>, choose the file and type its password. FIT shows
+    what's in it; <strong>Replace this copy</strong> replaces everything there.</li>
+</ol>
+<p>Works between Docker, Windows, Mac, Linux and Android in any direction. Inside the encryption the serial
+numbers are stored readably (so the receiving copy can re-encrypt them with its own key) – the password is
+what protects them, so use a long one and don't send it with the file.</p>
+
+<h2 id="alerts">Backup alerts</h2>
+<p><em>Admin → Backup alerts</em> tells you when a backup fails, when a scheduled backup is late (as soon as one
+is missed, or after 1–7 days), and when backups work again. Set up one or more, then click <strong>Save and
+send a test alert</strong>:</p>
+<ul>
+  <li><strong>Home Assistant:</strong> an automation with a <em>Webhook</em> trigger; paste its URL. The alert's
+    <code>title</code> and <code>message</code> are in <code>trigger.json</code>.</li>
+  <li><strong>ntfy:</strong> paste the topic URL (e.g. <code>https://ntfy.sh/your-topic</code>).</li>
+  <li><strong>Other webhook:</strong> any URL that accepts a JSON POST with <code>event</code>, <code>title</code>
+    and <code>message</code>.</li>
+  <li><strong>Email:</strong> your provider's SMTP server, port, security, username and password. Gmail and
+    Outlook need an <em>app password</em>.</li>
+</ul>
+<p>The same failure is sent at most once every 12 hours. <span class="ed">apps</span> The apps can only send
+alerts while they are open.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="security">8. Security and encryption</h1>
+
+<h2 id="encrypted">What is encrypted</h2>
+<table>
+  <tr><th>Item</th><th>Protection</th></tr>
+  <tr><td>The database – every firearm, accessory, ammo entry, list, cost, note, login, setting and the audit log</td><td>Encrypted as a whole: SQLCipher 4, AES-256</td></tr>
+  <tr><td>Serial numbers</td><td>Encrypted a second time, on their own</td></tr>
+  <tr><td>Photos and documents (originals, display copies, thumbnails)</td><td>Encrypted: AES-256-GCM. GPS location removed from photos</td></tr>
+  <tr><td>Backups and Transfer files</td><td>Encrypted: AES-256-GCM, key made from the password</td></tr>
+  <tr><td>Passwords</td><td>Stored only as Argon2id hashes</td></tr>
+  <tr><td>Web pages</td><td>A security token on every form; only FIT's own scripts run; FIT can't be shown inside another site. <span class="ed">Docker</span> HTTPS.</td></tr>
+  <tr><td>Excel / CSV exports, saved PDFs, printouts</td><td><strong>Not encrypted</strong></td></tr>
+</table>
+
+<h2 id="keys">The keys</h2>
+<table>
+  <tr><th>Edition</th><th>Where FIT keeps its keys</th></tr>
+  <tr><td>Windows</td><td>Windows Credential Manager → Windows Credentials → "FIT - Firearms Inventory Tracker"</td></tr>
+  <tr><td>Mac</td><td>Keychain Access → login → "FIT - Firearms Inventory Tracker"</td></tr>
+  <tr><td>Linux</td><td>GNOME Keyring or KDE Wallet (or <code>secrets.json</code> in the data folder if no keyring runs)</td></tr>
+  <tr><td>Android</td><td>Sealed by the Android Keystore</td></tr>
+  <tr><td>Docker</td><td><code>.env</code>: <code>FIT_DB_KEY</code>, <code>FIT_BACKUP_PASSWORD</code>, <code>FIT_ENCRYPTION_KEY</code></td></tr>
+</table>
+<ul>
+  <li><strong>Never delete or change the keys.</strong> Without them the database, photos and documents can't be
+    opened. Copying <code>fit.db</code> to another device doesn't work – the key stays behind; use Transfer.</li>
+  <li><em>Admin → About</em> shows that database encryption is on; <em>Admin → Encryption check</em> shows whether
+    every serial number can be read.</li>
+  <li>A <strong>red banner</strong> about serial numbers means the serial-number key doesn't match. Don't re-enter
+    the serials: restore a backup or Transfer file.</li>
+</ul>
+
+<h3 id="key-lost">If FIT can't open its database</h3>
+<p><span class="ed">apps</span> If the key is missing – for example after the operating system is reinstalled,
+the key item was deleted, or the device was reset – FIT says so when it starts and offers:</p>
+<ul>
+  <li><strong>Quit</strong> – nothing is changed.</li>
+  <li><strong>Start fresh</strong> – FIT keeps the locked database (renamed <code>fit.db.locked-…</code>) and opens an
+    empty one. Then restore your latest backup with <em>Admin → Transfer → Open file</em> and the backup password.</li>
+</ul>
+<p><span class="ed">Docker</span> If <code>FIT_DB_KEY</code> is wrong, FIT doesn't start and its log says
+<em>"FIT_DB_KEY in .env is not the key this database was made with"</em>. Put the original back; nothing is
+deleted.</p>
+
+<h2 id="network">Network safety</h2>
+<ul>
+  <li><span class="ed">apps</span> The apps run FIT's server on <code>127.0.0.1</code> inside the app: nothing is
+    reachable from the network.</li>
+  <li><span class="ed">Docker</span> <strong>Home network or VPN only.</strong> Never forward FIT's ports to the
+    internet or publish it through a public reverse proxy or tunnel. To use FIT away from home, connect to your
+    home network with a VPN first.</li>
+  <li>Install FIT only from its own Releases page (or the image <code>ghcr.io/darkshadow-1/fit</code>).</li>
+</ul>
+
+<h2 id="signin">Sign-in, sessions and lockout</h2>
+<ul>
+  <li><strong>Sign-in</strong> (<em>Admin → Settings</em>): on or off. Turning it off asks for your password.</li>
+  <li><strong>Sessions:</strong> sign out after no activity (5 minutes to 8 hours, or never); a sign-in lasts at most
+    1 hour to 1 week (default 12 hours); <strong>Sign out everywhere</strong> ends every sign-in at once.
+    Changing the password signs out every other session.</li>
+  <li><span class="ed">apps</span> With sign-in on, every new start of the app asks for the password.</li>
+  <li><span class="ed">Docker</span> <strong>Sign-in protection</strong> (<em>Admin → Sign-in protection</em>) refuses
+    sign-in for a while after too many wrong passwords, counted per username and per IP address: free attempts,
+    first wait, how the wait grows, longest wait, forget after. Locked out yourself? Wait, or run
+    <code>docker exec -it fit-app ./entrypoint.sh unlock</code>.</li>
+  <li><strong>Failed sign-ins</strong> (<em>Admin → Failed sign-ins</em>) lists every wrong password – date, time,
+    username typed, IP address, result – for 90 days.</li>
+</ul>
+
+<h2 id="recovery">Forgotten password</h2>
+<p>Turn on <em>Admin → Password recovery</em> (it uses the email server from Backup alerts, and appears while
+sign-in is on) and choose the address codes go to. The sign-in page then shows <strong>Forgot password?</strong>:</p>
+<ol>
+  <li>Type your username and click <strong>Email me a code</strong>.</li>
+  <li>The email holds an 8-character code like <code>K7QM-3XWP</code>. It works once, for 15 minutes.</li>
+  <li>Enter the code and the new password twice (10+ characters).</li>
+</ol>
+<p>At most 3 codes are sent per hour, and 5 wrong tries cancel a code. FIT emails you when the password has
+changed. Anyone who can read that mailbox can reset the FIT password, so use an email account with
+two-factor sign-in. <span class="ed">Docker</span> Without email:
+<code>docker exec -it fit-app ./entrypoint.sh set-password &lt;username&gt;</code>. The FIT password only guards
+the screens – your data and backups don't depend on it, so resetting it loses nothing.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="admin">9. Settings and Admin</h1>
+
+<h2 id="admin-page">The Admin page</h2>
+<table>
+  <tr><th>Section</th><th>What it holds</th></tr>
+  <tr><td>About</td><td>Version, edition and processor, database schema, where the keys are kept, database encryption, counts</td></tr>
+  <tr><td>Backups</td><td>Schedule, how many to keep, backup folder, last backup and check, <em>Back up now</em>, <em>Show backup password</em>, recent backups with <em>Restore…</em></td></tr>
+  <tr><td>Updates</td><td>Whether a newer version is out, what's new, <em>Check now</em>, and the daily check on/off</td></tr>
+  <tr><td>Settings</td><td>Sign-in, sessions and the dashboard boxes</td></tr>
+  <tr><td>Backup alerts</td><td>Home Assistant, ntfy, webhook and email alerts</td></tr>
+  <tr><td>Sign-in protection <span class="ed">Docker</span></td><td>Lockout settings and current counts</td></tr>
+  <tr><td>Password recovery</td><td>Recovery by email (while sign-in is on)</td></tr>
+  <tr><td>Encryption check</td><td>Whether every serial number can be read</td></tr>
+  <tr><td>Duplicate serial numbers</td><td>Serials used more than once</td></tr>
+  <tr><td>Maintenance</td><td>Excel and CSV export, Transfer, Reset database</td></tr>
+</table>
+<ul>
+  <li><strong>Change password</strong>, <strong>Failed sign-ins</strong> and <strong>Audit log</strong> are at the top of Admin.
+    The audit log is a history of sign-ins and every add, change, delete, import and export.</li>
+  <li><strong>Reset database…</strong> deletes all firearms, accessories, ammo, photos, documents and lists (your
+    login, settings and the audit log stay). A safety backup is made first. Type <strong>RESET</strong> to confirm.</li>
+  <li>Settings belong to each copy of FIT – Reset, Restore and Transfer don't change them.</li>
+</ul>
+
+<!-- ================================================================================================== -->
+<h1 id="maintain">10. Updates and maintenance</h1>
+
+<h2 id="updates">Updates</h2>
+<p>Once a day FIT asks GitHub which version is the newest. When there is a newer one, the dashboard shows a
+note and <strong>Admin → Updates</strong> shows <strong>what's new</strong> (the release notes). <strong>Check now</strong>
+checks straight away, and the daily check can be turned off there. The check sends nothing about your
+inventory.</p>
+<h3 id="install-now">Install now (the apps)</h3>
+<p>In the Windows, Mac, Linux and Android apps, <strong>Install now</strong> in Admin → Updates does everything:</p>
+<ol>
+  <li>It makes a backup. If the backup fails, nothing else happens.</li>
+  <li>It downloads the right file for this device from FIT's Releases page – a page shows the progress.</li>
+  <li>It checks the file against the SHA-256 fingerprint GitHub publishes for it. A file that doesn't match is
+    deleted and nothing is installed.</li>
+  <li>It installs it: <span class="ed">Windows</span> FIT closes, the installer runs (a small progress window) and
+    FIT opens again. <span class="ed">Mac</span> FIT closes, replaces itself in Applications and opens again –
+    click <em>Always Allow</em> when macOS asks about the Keychain. <span class="ed">Linux</span> FIT closes, starts
+    the new AppImage from the same folder and removes the old one. <span class="ed">Android</span> Android's
+    install screen opens: tap <strong>Update</strong> (the first time, allow FIT to install apps), then open FIT
+    again from its icon.</li>
+</ol>
+<p>FIT installs only when you click the button. <strong>Download only</strong> saves the file instead, to install by
+hand:</p>
+<table>
+  <tr><th>Edition</th><th>To install the update by hand</th></tr>
+  <tr><td>Windows</td><td>Run the downloaded installer; it closes FIT and installs over the old version</td></tr>
+  <tr><td>Mac</td><td>Quit FIT, open the <code>.dmg</code> and drag FIT to Applications (Replace). Repeat <em>Open Anyway</em>, and click <em>Always Allow</em> for the Keychain.</td></tr>
+  <tr><td>Linux</td><td>Quit FIT, make the new AppImage executable, start it, then delete the old one. FIT updates its menu entry.</td></tr>
+  <tr><td>Android</td><td>Open the downloaded <code>.apk</code> and tap <strong>Update</strong>. <strong>Don't uninstall first</strong> – that deletes FIT's data.</td></tr>
+  <tr><td>Docker – installer</td><td><code>cd /opt/fit &amp;&amp; bash install.sh</code></td></tr>
+  <tr><td>Docker – Dockhand/Portainer</td><td>With <code>FIT_VERSION=latest</code> (or the new number), pull the image and redeploy</td></tr>
+</table>
+<p>Make a backup first (<em>Back up now</em>). Your data, keys and settings stay as they are; FIT brings its
+database up to date when it starts. <span class="ed">Docker</span> A container can't replace itself, so the
+Docker version shows these commands instead of Install now.</p>
+
+<h3 id="old-versions">Coming from an older FIT</h3>
+<ul>
+  <li>The apps update from any earlier version directly.</li>
+  <li><span class="ed">Docker</span> A setup from <strong>FIT 1.x or 2.x</strong> (with a PostgreSQL <code>fit-db</code>
+    container) must go through <strong>FIT 3.3.0</strong> first, which moves the data into the encrypted
+    database. FIT 4 stops on such a setup with a clear message and changes nothing. The steps and FIT 3.3.0's
+    files are in the repository's <code>upgrade/from-2.x</code> folder.</li>
+  <li>Backups made by FIT 1.x/2.x Docker (<code>.tar.gz</code>, <code>.tar.gz.age</code>) can only be opened with
+    FIT 2.6 – see INSTALL-DOCKER.md, <em>Old backups</em>.</li>
+</ul>
+
+<h2 id="new-device">Moving to a new computer or device</h2>
+<ol>
+  <li>On the old device: <em>Admin → Transfer → Export to file…</em> (or use your latest backup and the backup password).</li>
+  <li>Install FIT on the new device and create your login.</li>
+  <li><em>Admin → Transfer → Open file…</em>, choose the file and type its password.</li>
+  <li>Write down the <strong>new</strong> device's backup password (<em>Admin → Show backup password</em>).</li>
+</ol>
+
+<h2 id="data-locations">Where FIT keeps things</h2>
+<table>
+  <tr><th>Edition</th><th>Data</th><th>Backups (default)</th><th>Log</th></tr>
+  <tr><td>Windows</td><td><code>%LOCALAPPDATA%\FIT</code></td><td>Documents\FIT Backups</td><td><code>fit.log</code> in the data folder</td></tr>
+  <tr><td>Mac</td><td><code>~/Library/Application Support/FIT</code></td><td>Documents/FIT Backups</td><td><code>fit.log</code> in the data folder</td></tr>
+  <tr><td>Linux</td><td><code>~/.local/share/FIT</code></td><td>~/Documents/FIT Backups</td><td><code>fit.log</code> in the data folder</td></tr>
+  <tr><td>Android</td><td>The app's private storage</td><td>Documents/FIT Backups</td><td><code>fit.log</code> in the app's storage</td></tr>
+  <tr><td>Docker</td><td>The <code>fit_media</code> volume (<code>/data</code>)</td><td><code>FIT_BACKUP_PATH</code></td><td><code>docker compose logs fit-app</code></td></tr>
+</table>
+
+<h2 id="docker-commands">Docker commands</h2>
+<p>Run these in the install folder (<code>cd /opt/fit</code>):</p>
+<table>
+  <tr><th>To…</th><th>Run</th></tr>
+  <tr><td>Update FIT</td><td><code>bash install.sh</code></td></tr>
+  <tr><td>Use a specific version</td><td><code>bash install.sh --version 4.0.0</code> (back to newest: <code>--version latest</code>)</td></tr>
+  <tr><td>See if it's running</td><td><code>docker compose ps</code></td></tr>
+  <tr><td>See FIT's log</td><td><code>docker compose logs -f fit-app</code></td></tr>
+  <tr><td>Stop / start</td><td><code>docker compose stop</code> / <code>docker compose start</code></td></tr>
+  <tr><td>Back up now</td><td><code>docker exec -it fit-app ./entrypoint.sh backup</code></td></tr>
+  <tr><td>List backups</td><td><code>docker exec -it fit-app ./entrypoint.sh list-backups</code></td></tr>
+  <tr><td>Restore a backup</td><td><code>docker exec -it fit-app ./entrypoint.sh restore /backups/&lt;file&gt;.fit</code></td></tr>
+  <tr><td>Set a password</td><td><code>docker exec -it fit-app ./entrypoint.sh set-password &lt;username&gt;</code></td></tr>
+  <tr><td>Clear sign-in lockouts</td><td><code>docker exec -it fit-app ./entrypoint.sh unlock</code></td></tr>
+  <tr><td>Export / import a Transfer file</td><td><code>./entrypoint.sh export</code> / <code>./entrypoint.sh import /backups/&lt;file&gt;.fit</code> (with <code>docker exec -it fit-app</code>)</td></tr>
+  <tr><td>Change a setting</td><td>Edit <code>.env</code>, then <code>docker compose up -d</code></td></tr>
+  <tr><td>Remove FIT, keep the data</td><td><code>docker compose down</code></td></tr>
+  <tr><td>Remove FIT <strong>and all data</strong></td><td><code>docker compose down -v</code> – make a Transfer export first</td></tr>
+</table>
+
+<h2 id="uninstall">Uninstalling</h2>
+<ul>
+  <li><span class="ed">Windows</span> <em>Settings → Apps</em> → FIT → Uninstall. The data folder and key stay.</li>
+  <li><span class="ed">Mac</span> Drag FIT from Applications to the Bin. The data folder and Keychain item stay.</li>
+  <li><span class="ed">Linux</span> Delete the AppImage. The data folder and keyring item stay.</li>
+  <li><span class="ed">Android</span> Uninstalling <strong>deletes FIT's data</strong>. Backups in Documents/FIT Backups stay.</li>
+  <li><span class="ed">Docker</span> <code>docker compose down</code> (keeps the data) or <code>down -v</code> (deletes it).</li>
+</ul>
+<p>To remove the data too on Windows, Mac or Linux, delete the data folder and FIT's key item – only once you
+are sure you have a backup or Transfer file and its password.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="troubleshooting">11. Troubleshooting</h1>
+
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>Windows: <em>"Windows protected your PC"</em></td><td>Click <strong>More info → Run anyway</strong>. The installer isn't signed with a paid certificate.</td></tr>
+  <tr><td>Mac: <em>"FIT can't be opened"</em> / <em>can't be checked</em></td><td>System Settings → Privacy &amp; Security → <strong>Open Anyway</strong> (again after each update).</td></tr>
+  <tr><td>Mac: FIT can't open its database after <em>Deny</em></td><td>Quit, start FIT again and click <strong>Always Allow</strong> on the Keychain question.</td></tr>
+  <tr><td>Linux: the AppImage doesn't start</td><td>Make it executable. Ubuntu 22.04: <code>sudo apt install libfuse2</code>, or run with <code>--appimage-extract-and-run</code>.</td></tr>
+  <tr><td>Linux: <em>"Open FIT from its menu entry"</em></td><td>Only the browser tab FIT opened can use it. Start FIT from the applications menu.</td></tr>
+  <tr><td>Android: <em>App not installed</em></td><td>Allow installing unknown apps for your browser/Files app. If FIT is already installed from a different source (a test build), that is a separate app.</td></tr>
+  <tr><td>Serial numbers show <strong>[unreadable…]</strong> with a red banner</td><td>The serial-number key doesn't match. Don't re-enter them – restore a backup or Transfer file.</td></tr>
+  <tr><td>FIT can't open its database (apps)</td><td>Choose <strong>Quit</strong> and look for the cause, or <strong>Start fresh</strong> and restore your latest backup with the backup password.</td></tr>
+  <tr><td>Dashboard: <em>No backup for … days</em></td><td>Apps: open FIT more often, or <em>Back up now</em>. Docker: check the container is running and the backup folder is reachable.</td></tr>
+  <tr><td><em>The backup folder is full</em></td><td>Free space there, choose a bigger drive, or keep fewer backups (<em>Admin → Backups</em>).</td></tr>
+  <tr><td>Forgot the FIT password</td><td><em>Forgot password?</em> on the sign-in page (if recovery is set up). Docker: <code>set-password</code> (chapter 10).</td></tr>
+  <tr><td><em>Too many failed sign-ins. Try again in …</em> (Docker)</td><td>Wait, or run <code>docker exec -it fit-app ./entrypoint.sh unlock</code>.</td></tr>
+  <tr><td>Docker: browser says the connection isn't private</td><td>Trust FIT's certificate on that device (chapter 3), restart the browser, and open the same address as <code>FIT_HOST</code>.</td></tr>
+  <tr><td>Docker: <em>FIT_DB_KEY in .env is not the key this database was made with</em></td><td>Put the original <code>FIT_DB_KEY</code> back from your saved <code>.env</code>, then <code>docker compose up -d</code>.</td></tr>
+  <tr><td>Docker: <em>this setup still uses the PostgreSQL database of FIT 2.x</em></td><td>Upgrade to FIT 3.3.0 first (chapter 10, <em>Coming from an older FIT</em>).</td></tr>
+  <tr><td>Docker: <em>port is already allocated</em></td><td>Change <code>FIT_HTTPS_PORT</code> / <code>FIT_CERT_PORT</code> in <code>.env</code>, then <code>docker compose up -d</code>.</td></tr>
+  <tr><td>Docker: Admin says <em>FIT is running as root</em></td><td>FIT couldn't write to the backup folder as its own user. Set <code>PUID</code>/<code>PGID</code> in <code>.env</code> to a user who can write there, then <code>docker compose up -d</code>.</td></tr>
+  <tr><td>Admin → Updates: <em>Last check failed</em></td><td>FIT couldn't reach GitHub. Nothing else is affected; check again later, or turn the check off.</td></tr>
+  <tr><td>A report takes a long time</td><td>Reports with hundreds of pages can take a minute. The pointer shows FIT is working.</td></tr>
+</table>
+<p>When asking for help, include the FIT version and edition (<em>Admin → About</em>) and what <code>fit.log</code>
+says (Docker: <code>docker compose logs fit-app</code>). Never share your keys, passwords or <code>.env</code>.</p>
+
+<!-- ================================================================================================== -->
+<h1 id="env-reference">Appendix: Docker settings (.env)</h1>
+<table>
+  <tr><th>Variable</th><th>What it is</th></tr>
+  <tr><td><code>FIT_HOST</code></td><td>The IP address or name you type in the browser, e.g. <code>192.168.1.50</code></td></tr>
+  <tr><td><code>FIT_DB_KEY</code></td><td>The database's key: 64 hex characters (<code>openssl rand -hex 32</code>). <strong>Never change; keep a copy.</strong></td></tr>
+  <tr><td><code>FIT_BACKUP_PASSWORD</code></td><td>Backups are encrypted with it (12+ characters). <strong>Keep a copy.</strong></td></tr>
+  <tr><td><code>FIT_ENCRYPTION_KEY</code></td><td>Encrypts serial numbers, photos and documents (16+ characters). <strong>Never change; keep a copy.</strong></td></tr>
+  <tr><td><code>FIT_SESSION_SECRET</code></td><td>Signs the sign-in cookie (16+ characters)</td></tr>
+  <tr><td><code>FIT_BACKUP_PATH</code></td><td>Folder on the Docker host for backups (must exist)</td></tr>
+  <tr><td><code>FIT_BACKUP_TIME</code></td><td>Time of the scheduled backup, default <code>02:30</code></td></tr>
+  <tr><td><code>FIT_BACKUP_KEEP</code></td><td>How many backups to keep, default 30 (Admin can change it)</td></tr>
+  <tr><td><code>FIT_VERSION</code></td><td><code>latest</code> or a version such as <code>4.0.0</code></td></tr>
+  <tr><td><code>FIT_IDLE_MINUTES</code></td><td>Starting value for the inactivity sign-out (Admin can change it)</td></tr>
+  <tr><td><code>FIT_HTTPS_PORT</code> / <code>FIT_CERT_PORT</code></td><td>Ports for FIT (default 8443) and the certificate download (8081)</td></tr>
+  <tr><td><code>TZ</code></td><td>Time zone, e.g. <code>America/New_York</code></td></tr>
+  <tr><td><code>PUID</code> / <code>PGID</code></td><td>Optional: the user and group FIT runs as (default 10001)</td></tr>
+  <tr><td><code>FIT_UPDATE_CHECK</code></td><td>Optional: <code>0</code> turns the update check off for this server (Admin can also turn it off)</td></tr>
+</table>
+
+<!-- ================================================================================================== -->
+<h1 id="glossary">Glossary</h1>
+<dl class="gloss">
+  <dt>AES-256, AES-256-GCM</dt><dd>A standard, strong method of encryption. FIT uses it for the database, photos, documents, backups and Transfer files.</dd>
+  <dt>Android Keystore</dt><dd>Secure storage built into Android devices. FIT seals its keys with a key there, which can't be copied out of the device.</dd>
+  <dt>AppImage</dt><dd>A Linux program in one file that runs on most distributions without installing.</dd>
+  <dt>ARM64 / x64</dt><dd>The two kinds of processor FIT is built for. Most PCs are x64 (Intel or AMD); Apple Silicon Macs, Raspberry Pi and most phones and tablets are ARM64.</dd>
+  <dt>Audit log</dt><dd>FIT's history of sign-ins and every add, change, delete, import and export (Admin → Audit log).</dd>
+  <dt>Backup file</dt><dd>A <code>.fit</code> file FIT makes on a schedule, holding everything, encrypted with the backup password. See chapter 7.</dd>
+  <dt>Backup password</dt><dd>The password that opens this copy's backup files. Shown in Admin → Show backup password (Docker: <code>FIT_BACKUP_PASSWORD</code>).</dd>
+  <dt>Bulk edit</dt><dd>Changing a field on many firearms or accessories at once.</dd>
+  <dt>Caddy</dt><dd>The web server in the Docker version that provides HTTPS (the <code>fit-caddy</code> container).</dd>
+  <dt>Certificate (root certificate)</dt><dd>What lets a browser trust FIT's HTTPS connection. The Docker version makes its own; each device trusts it once.</dd>
+  <dt>Container</dt><dd>A program packaged to run in Docker. The Docker version is two containers: fit-app and fit-caddy.</dd>
+  <dt>Credential Manager</dt><dd>Windows' safe storage for passwords and keys. FIT's keys are kept there on Windows.</dd>
+  <dt>CSRF token</dt><dd>A secret code on every form that stops other websites from sending forms to FIT through your browser.</dd>
+  <dt>Datasheet</dt><dd>A one-page PDF about one firearm, with its photos and details – with or without prices.</dd>
+  <dt>Docker</dt><dd>Software that runs packaged programs (containers) on a server or NAS. FIT's Docker version is used from a browser.</dd>
+  <dt>Docker Compose, <code>docker-compose.yml</code></dt><dd>The file that tells Docker which containers to run and how. FIT's installer writes it.</dd>
+  <dt>Dockhand, Portainer</dt><dd>Web-based tools for managing Docker; FIT can be set up as a "stack" in them.</dd>
+  <dt><code>.env</code></dt><dd>The settings file of the Docker version, holding the keys and options. Keep a copy in a password manager.</dd>
+  <dt>Edition</dt><dd>One of the versions of FIT for a kind of device: Windows, Mac, Linux, Android or Docker.</dd>
+  <dt>Example spreadsheet</dt><dd><em>FIT Example Spreadsheet.xlsx</em>: the layout FIT imports automatically, for bringing in an inventory you already keep in a spreadsheet.</dd>
+  <dt><code>.fit</code> file</dt><dd>FIT's encrypted file format for backups and Transfer files. Any edition can open one with its password.</dd>
+  <dt>HEIC</dt><dd>The photo format iPhones use. FIT reads it.</dd>
+  <dt>Keychain</dt><dd>macOS's safe storage for passwords and keys. FIT's keys are kept there on a Mac.</dd>
+  <dt>Keyring (GNOME Keyring, KDE Wallet)</dt><dd>Linux's safe storage for passwords and keys.</dd>
+  <dt>Lockout</dt><dd>FIT refusing sign-in for a while after too many wrong passwords (Docker).</dd>
+  <dt>NAS</dt><dd>Network-attached storage – a small server for files at home (Synology, QNAP…), good for backups and for running Docker.</dd>
+  <dt>Port forwarding</dt><dd>A router setting that makes a device reachable from the internet. <strong>Never do this for FIT.</strong></dd>
+  <dt>Record number</dt><dd>FIT's number for each firearm (001, 002…), never reused.</dd>
+  <dt>Release</dt><dd>A published version of FIT, with its downloads, on the Releases page.</dd>
+  <dt>Restore</dt><dd>Replacing everything in FIT with the contents of a backup.</dd>
+  <dt>Reverse proxy, tunnel</dt><dd>Ways of publishing a home service on the internet. Don't use them for FIT.</dd>
+  <dt>Sold archive</dt><dd>Firearms marked as sold: kept with all details, but left out of counts, totals and reports.</dd>
+  <dt>SQLCipher</dt><dd>The encrypted database engine FIT uses (SQLite with AES-256 encryption).</dd>
+  <dt>Transfer file</dt><dd>A <code>.fit</code> file you export, with a password you choose, to move or copy your inventory to another FIT. See chapter 7.</dd>
+  <dt>VPN</dt><dd>A virtual private network: a secure way to connect to your home network from outside (WireGuard, Tailscale, OpenVPN). The safe way to use FIT's Docker version away from home.</dd>
+  <dt>Volume</dt><dd>Docker's storage for a container's data. FIT's data is in the <code>fit_media</code> volume.</dd>
+  <dt>Webhook</dt><dd>A web address that receives a message – used by FIT's backup alerts (Home Assistant, ntfy…).</dd>
+</dl>

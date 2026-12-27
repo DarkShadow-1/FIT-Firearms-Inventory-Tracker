@@ -1,0 +1,107 @@
+# FIT 3.0 – ONLY for upgrading from FIT 2.x (PostgreSQL). Same as docker-compose.yml, plus the old
+# fit-db service and DATABASE_URL, so FIT can copy your data into the encrypted database once.
+# When Admin → About shows "Moved from PostgreSQL", switch to the normal docker-compose.yml.
+# See INSTALL-DOCKER.md, "Upgrading to 3.0".
+name: fit
+
+services:
+  fit-db:
+    image: postgres:17.12-alpine   # the old database: only read, never changed
+    container_name: fit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fit
+      POSTGRES_USER: fit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fit -d fit"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  fit-app:
+    image: ghcr.io/darkshadow-1/fit:${FIT_VERSION:-latest}
+    container_name: fit-app
+    restart: unless-stopped
+    depends_on:
+      fit-db:
+        condition: service_healthy
+    environment:
+      # where to copy your data FROM (the old PostgreSQL database) – remove after the upgrade
+      DATABASE_URL: postgresql+psycopg://fit:${POSTGRES_PASSWORD}@fit-db:5432/fit
+      # FIT 3: the whole database is one encrypted file (SQLCipher, AES-256) in the media volume,
+      # /data/fit.db. Keep a copy of .env somewhere safe – without FIT_DB_KEY it can't be opened.
+      FIT_DB_KEY: ${FIT_DB_KEY:?set FIT_DB_KEY in .env (openssl rand -hex 32)}
+      FIT_BACKUP_PASSWORD: ${FIT_BACKUP_PASSWORD:?set FIT_BACKUP_PASSWORD in .env (backups are encrypted with it)}
+      FIT_SESSION_SECRET: ${FIT_SESSION_SECRET:?set FIT_SESSION_SECRET in .env}
+      FIT_ENCRYPTION_KEY: ${FIT_ENCRYPTION_KEY:?set FIT_ENCRYPTION_KEY in .env}
+      FIT_BACKUP_TIME: ${FIT_BACKUP_TIME:-02:30}
+      FIT_BACKUP_KEEP: ${FIT_BACKUP_KEEP:-30}
+      FIT_IDLE_MINUTES: ${FIT_IDLE_MINUTES:-30}
+      TZ: ${TZ:-America/New_York}
+      # FIT runs as an ordinary user (not root); change its IDs only if your setup needs it
+      PUID: ${PUID:-10001}
+      PGID: ${PGID:-10001}
+    volumes:
+      - media:/data          # the encrypted database (fit.db), photos and documents
+      # Point FIT_BACKUP_PATH at an existing folder on the Docker host,
+      # e.g. your Synology share mounted there. It must already exist.
+      - type: bind
+        source: ${FIT_BACKUP_PATH:?set FIT_BACKUP_PATH in .env to an existing folder on the Docker host}
+        target: /backups
+        bind:
+          create_host_path: true
+
+  fit-caddy:
+    image: caddy:2.11.9-alpine
+    container_name: fit-caddy
+    restart: unless-stopped
+    depends_on:
+      - fit-app
+    environment:
+      FIT_HOST: ${FIT_HOST:?set FIT_HOST in .env (IP or hostname of the Docker host)}
+    ports:
+      - "${FIT_HTTPS_PORT:-8443}:8443"   # the app
+      - "${FIT_CERT_PORT:-8081}:8081"    # download the local root certificate
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+configs:
+  caddyfile:
+    content: |
+      {
+        local_certs
+        skip_install_trust
+        # Browsers send no server name when you browse to an IP address, and
+        # inside Docker Caddy sees its container IP. This makes it use FIT_HOST.
+        default_sni {$$FIT_HOST}
+      }
+
+      https://{$$FIT_HOST}:8443 {
+        tls internal
+        request_body {
+          max_size 4GB
+        }
+        reverse_proxy fit-app:8000
+      }
+
+      # Plain-HTTP page that serves Caddy's local root certificate so each
+      # computer can trust FIT's HTTPS certificate (see README).
+      http://:8081 {
+        root * /data/caddy/pki/authorities/local
+        rewrite * /root.crt
+        header Content-Disposition "attachment; filename=FIT-root-ca.crt"
+        file_server
+      }
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

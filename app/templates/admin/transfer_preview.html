@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Import transfer file{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px">
+  <h1>Replace this copy with the file?</h1>
+  <p>The file was made by <strong>FIT {{ meta.app_version }}</strong> ({{ meta.edition }}) on
+     <strong>{{ meta.created[:16].replace('T', ' ') }}</strong>.
+     This copy is FIT {{ this_version }} ({{ this_edition }}).</p>
+  <table>
+    <thead><tr><th></th><th class="num">In the file</th><th class="num">In this copy now</th></tr></thead>
+    <tbody>{% for key, label in labels %}
+      <tr><td>{{ label }}</td><td class="num"><strong>{{ meta.counts.get(key, 0) }}</strong></td><td class="num">{{ counts.get(key, 0) }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p style="margin-top:1rem">Everything in this copy will be replaced by the file’s contents. Your login stays the same.</p>
+  <form method="post" action="/admin/transfer/import/{{ token }}" data-busy>
+    <div class="field" style="max-width:320px"><label>Type <strong>REPLACE</strong> to confirm</label><input type="text" name="confirm" autocomplete="off"></div>
+    {% if guard %}<div class="field"><label>FIT password <span class="muted small">(needed while sign-in is off)</span></label><input type="password" name="guard_password" autocomplete="current-password" required></div>{% endif %}
+    <label class="check small" style="margin-bottom:1rem"><input type="checkbox" name="skip_backup"> Skip the backup of this copy (not recommended)</label>
+    <div class="toolbar">
+      <button class="danger" type="submit">Replace this copy</button>
+      <button type="submit" name="cancel" value="1">Cancel</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

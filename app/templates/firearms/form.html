@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% set editing = f.id is not none %}
+{% block title %}{{ 'Edit ' ~ f.record_number if editing else 'Add firearm' }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>{{ 'Edit ' ~ f.title if editing else 'Add firearm' }}</h1>
+    <div class="muted">Record number {{ f.record_number }}</div></div>
+  {% if editing %}<a class="btn" href="/firearms/{{ f.id }}">Cancel</a>{% elif copied_from %}<a class="btn" href="/firearms/{{ copied_from.id }}">Cancel</a>{% endif %}
+</div>
+{% if copied_from %}<div class="flash ok">A copy of <a href="/firearms/{{ copied_from.id }}">{{ copied_from.record_number }} – {{ copied_from.title }}</a>. Check the details, fill in the serial number, purchase details and notes, add photos, and click Save. Nothing is created until you save.</div>{% endif %}
+{% if errors %}<div class="flash error">{% for e in errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
+
+{% macro sel(field, slug, label, required=false) -%}
+<div class="field"><label for="{{ field }}">{{ label }}{% if required %} *{% endif %}</label>
+  {% with name=field, slug=slug, label=label, items=opts[slug], selected=f[field], required=required %}{% include "firearms/_select.html" %}{% endwith %}
+</div>
+{%- endmacro %}
+
+<form method="post" enctype="multipart/form-data" action="{{ '/firearms/' ~ f.id ~ '/edit' if editing else '/firearms/new' }}">
+  <fieldset><legend>Firearm</legend>
+    <div class="fields">
+      <div class="field"><label>Record number</label><input type="text" name="record_number" value="{{ f.record_number or '' }}" required></div>
+      {{ sel('style_id', 'styles', 'Style', true) }}
+      {{ sel('manufacturer_id', 'manufacturers', 'Manufacturer', true) }}
+      <div class="field"><label>Model *</label><input type="text" name="model" value="{{ f.model or '' }}" required></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial_number" value="{{ f.serial_number or '' }}" autocomplete="off"></div>
+      {{ sel('finish_id', 'finishes', 'Finish') }}
+      {{ sel('caliber_id', 'calibers', 'Caliber / Gauge') }}
+      {{ sel('action_id', 'actions', 'Action') }}
+      {{ sel('grip_material_id', 'grip-materials', 'Grip / Stock Material') }}
+      <div class="field"><label>Barrel length</label><input type="text" name="barrel_length" value="{{ f.barrel_length or '' }}" placeholder='e.g. 5.25"'></div>
+      <div class="field"><label>Capacity</label><input type="text" name="capacity" value="{{ f.capacity or '' }}" placeholder="e.g. 17+1"></div>
+      {{ sel('location_id', 'locations', 'Storage Location') }}
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Barrel</legend>
+    <div class="fields">
+      {% for field, label in yes_no_fields %}
+      <div class="field"><label for="{{ field }}">{{ label }}</label>
+        <select name="{{ field }}" id="{{ field }}">
+          <option value="" {{ 'selected' if f[field] is none }}>—</option>
+          <option value="yes" {{ 'selected' if f[field] == true }}>Yes</option>
+          <option value="no" {{ 'selected' if f[field] == false }}>No</option>
+        </select></div>
+      {% endfor %}
+      {{ sel('thread_size_id', 'thread-sizes', 'Threaded Barrel Size and Thread') }}
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Purchase</legend>
+    <div class="fields">
+      {{ sel('seller_id', 'sellers', 'Purchased From') }}
+      <div class="field"><label for="city_state">City / State</label><input type="text" id="city_state" name="city_state" value="{{ f.city_state or '' }}"></div>
+      <div class="field"><label>Date purchased</label><input type="date" name="date_purchased" value="{{ f.date_purchased.isoformat() if f.date_purchased else '' }}"></div>
+      <div class="field"><label>Price paid</label><input type="text" inputmode="decimal" id="price_paid" name="price_paid" value="{{ f.price_paid if f.price_paid is not none else '' }}" placeholder="0.00"></div>
+    </div>
+  </fieldset>
+
+  <fieldset id="sights"><legend>Sights / Scope</legend>
+    <div class="fields">
+      {{ sel('sight_type_id', 'sight-types', 'Type of sights') }}
+      <div class="field"><label for="optic_mfr">Sight / Scope manufacturer</label>
+        <select id="optic_mfr" data-quickadd="optic-manufacturers" data-label="Sight / Scope Manufacturer">
+          <option value="">—</option>
+          {% for o in optic_mfrs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option>
+        </select></div>
+      <div class="field"><label for="optic_model_id">Sight / Scope model</label>
+        {% with name='optic_model_id', slug='optic-models', label='Sight / Scope Model', items=optic_models, selected=f.optic_model_id, required=false %}{% include "firearms/_select.html" %}{% endwith %}
+      </div>
+      <div class="field"><label>Sight / Scope serial number</label><input type="text" name="optic_serial" value="{{ f.optic_serial or '' }}" autocomplete="off"></div>
+      <div class="field"><label>Sight / Scope cost</label><input type="text" inputmode="decimal" id="optic_cost" name="optic_cost" value="{{ f.optic_cost if f.optic_cost is not none else '' }}" placeholder="0.00"></div>
+    </div>
+  </fieldset>
+
+  <fieldset id="light"><legend>Light / Laser</legend>
+    <div class="fields">
+      <div class="field"><label for="light_mfr">Light / Laser manufacturer</label>
+        <select id="light_mfr" data-quickadd="light-manufacturers" data-label="Light / Laser Manufacturer">
+          <option value="">—</option>
+          {% for o in light_mfrs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option>
+        </select></div>
+      <div class="field"><label for="light_model_id">Light / Laser model</label>
+        {% with name='light_model_id', slug='light-models', label='Light / Laser Model', items=light_models, selected=f.light_model_id, required=false %}{% include "firearms/_select.html" %}{% endwith %}
+      </div>
+      <div class="field"><label>Light / Laser serial number</label><input type="text" name="light_serial" value="{{ f.light_serial or '' }}" autocomplete="off"></div>
+      <div class="field"><label>Light / Laser cost</label><input type="text" inputmode="decimal" id="light_cost" name="light_cost" value="{{ f.light_cost if f.light_cost is not none else '' }}" placeholder="0.00"></div>
+    </div>
+  </fieldset>
+
+  <fieldset id="work"><legend>Work performed</legend>
+    <input type="hidden" name="work_form" value="1">
+    <p class="small muted" style="margin-top:0">Machining, milling, coating, porting… done to this firearm. The cost is added to its total.</p>
+    <table class="work-table">
+      <thead><tr><th style="width:24%">Company</th><th>Work performed</th><th style="width:150px">Date</th><th style="width:120px">Cost</th><th style="width:40px"></th></tr></thead>
+      <tbody id="work-rows">
+      {% for w in f.work_records %}
+        <tr><td><input type="hidden" name="work_id" value="{{ w.id or '' }}"><input type="text" name="work_company" value="{{ w.company or '' }}"></td>
+          <td><input type="text" name="work_desc" value="{{ w.work or '' }}"></td>
+          <td><input type="date" name="work_date" value="{{ w.date_done.isoformat() if w.date_done else '' }}"></td>
+          <td><input type="text" inputmode="decimal" name="work_cost" value="{{ w.cost if w.cost is not none else '' }}" placeholder="0.00"></td>
+          <td><button type="button" class="small danger" data-work-remove title="Remove this job">✕</button></td></tr>
+      {% endfor %}
+        <tr><td><input type="hidden" name="work_id" value=""><input type="text" name="work_company" placeholder="e.g. Cerakote shop"></td>
+          <td><input type="text" name="work_desc" placeholder="e.g. Slide milled for red dot"></td>
+          <td><input type="date" name="work_date"></td>
+          <td><input type="text" inputmode="decimal" name="work_cost" placeholder="0.00"></td>
+          <td><button type="button" class="small danger" data-work-remove title="Remove this job">✕</button></td></tr>
+      </tbody>
+    </table>
+    <div class="toolbar" style="margin-top:.5rem"><button type="button" class="small" id="work-add">+ Add another job</button></div>
+    <div style="margin-top:.5rem;padding:.5rem 0 .25rem;border-top:1px solid var(--line);display:flex;gap:.75rem;align-items:baseline">
+      <span class="muted">Total firearm cost (gun + sight/scope + light/laser + work performed{% if f.accessories_cost %} + {{ f.accessories_cost|money }} linked accessories{% endif %}):</span>
+      <strong style="font-size:1.15rem" id="total_cost" data-extra="{{ f.accessories_cost or 0 }}">—</strong>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Details</legend>
+    <div class="fields">
+      <div class="field wide"><label>Accessories</label><textarea name="accessories_text">{{ f.accessories_text or '' }}</textarea></div>
+      <div class="field wide"><label>Notes</label><textarea name="notes">{{ f.notes or '' }}</textarea></div>
+      <div class="field wide"><label>Unique marks / damage</label><textarea name="unique_marks">{{ f.unique_marks or '' }}</textarea></div>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Provenance</legend>
+    <div class="fields">
+      <div class="field"><label>Year of manufacture</label><input type="number" name="year_of_manufacture" value="{{ f.year_of_manufacture or '' }}" min="1700" max="2100"></div>
+      <div class="field"><label>Condition grade</label><input type="text" name="condition_grade" value="{{ f.condition_grade or '' }}"></div>
+      <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="cr_eligible" {{ 'checked' if f.cr_eligible }}> Curio &amp; Relic eligible</label></div>
+      <div class="field wide"><label>Prior owners</label><textarea name="prior_owners">{{ f.prior_owners or '' }}</textarea></div>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Photos</legend>
+    <label class="dropzone">
+      <strong>Drop photos here</strong> or click to choose (you can pick many at once).
+      {% if not editing %}The first three become the datasheet photos; you can change that later.{% endif %}
+      <input type="file" name="photos" multiple accept="image/*,.heic,.heif" style="display:block;margin:.5rem auto 0">
+      <div class="dz-files small"></div>
+    </label>
+  </fieldset>
+
+  <div class="toolbar">
+    <button class="primary" type="submit">{{ 'Save changes' if editing else 'Add firearm' }}</button>
+    <a class="btn" href="{{ '/firearms/' ~ f.id if editing else '/firearms' }}">Cancel</a>
+  </div>
+</form>
+
+{% include "_quickadd.html" %}
+{% endblock %}

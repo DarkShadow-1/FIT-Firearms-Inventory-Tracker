@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Import complete{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>Import complete</h1>
+  <p>Imported <strong>{{ created }}</strong> firearm{{ 's' if created != 1 }}. Add photos on each firearm’s page.</p>
+  {% if problems %}<h3>Notes</h3><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  <div class="toolbar"><a class="btn primary" href="/firearms">View firearms</a><a class="btn" href="/">Dashboard</a><a class="btn" href="/reports">Reports</a></div>
+</div>
+{% endblock %}

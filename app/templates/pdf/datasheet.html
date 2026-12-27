@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+{% include "pdf/_base.css" %}
+.sheet { page-break-after: always; }
+.sheet:last-child { page-break-after: auto; }
+h1 { text-align: center; font-size: 20pt; margin: 0 0 4pt; }
+.rec { text-align: center; font-size: 11pt; margin-bottom: 10pt; color: #333; }
+table.photos { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12pt; }
+table.photos td { width: 33.33%; padding: 0 4pt; vertical-align: top; }
+table.photos td:first-child { padding-left: 0; }
+table.photos td:last-child { padding-right: 0; }
+.pbox { height: {{ box_h + 4 }}pt; border: 0.5pt solid #bbb; background: #f6f6f6;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pbox img { display: block; }
+table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.grid td { padding: 4pt 4pt; border-bottom: 0.5pt solid #ccc; vertical-align: top; font-size: 9pt; }
+table.grid td.l { font-weight: bold; width: 16.5%; }
+table.grid td.v { width: 16.8%; padding-right: 6pt; }
+.block { margin-top: 8pt; }
+.block .l { font-weight: bold; margin-bottom: 2pt; }
+.block .v { white-space: pre-wrap; box-sizing: border-box; width: 100%; border: 0.5pt solid #ccc; padding: 5pt 6pt; min-height: 0.45in; }
+</style></head>
+<body>
+{% macro m(v) %}{{ '' if v is none else '${:,.2f}'.format(v) }}{% endmacro %}
+{% for f in firearms %}
+<section class="sheet">
+  <h1>{{ f.title }}</h1>
+  <div class="rec">Record Number: {{ f.record_number }}</div>
+  <table class="photos"><tr>
+    {% for p in f.datasheet_photos() %}{% set b = photo_box(p) if p else none %}
+    <td><div class="pbox">{% if b %}<img src="{{ b.src }}" style="width:{{ b.w }}pt;height:{{ b.h }}pt" alt="">{% endif %}</div></td>
+    {% endfor %}
+  </tr></table>
+  {% set dp = f.date_purchased.strftime('%m/%d/%Y') if f.date_purchased else '' %}
+  <table class="grid">
+    <tr><td class="l">Manufacturer:</td><td class="v">{{ f.manufacturer_name }}</td>
+        <td class="l">Model:</td><td class="v">{{ f.model }}</td>
+        <td class="l">Serial Number:</td><td class="v">{{ f.serial_number or '' }}</td></tr>
+    <tr><td class="l">Type:</td><td class="v">{{ f.style.name if f.style }}</td>
+        <td class="l">Caliber/Gauge:</td><td class="v">{{ f.caliber.name if f.caliber }}</td>
+        <td class="l">Finish:</td><td class="v">{{ f.finish.name if f.finish }}</td></tr>
+    <tr><td class="l">Action:</td><td class="v">{{ f.action.name if f.action }}</td>
+        <td class="l">Grip/Stock:</td><td class="v">{{ f.grip_material.name if f.grip_material }}</td>
+        <td class="l">Barrel Length:</td><td class="v">{{ f.barrel_length or '' }}</td></tr>
+    <tr><td class="l">Capacity:</td><td class="v">{{ f.capacity or '' }}</td>
+        <td class="l">Location:</td><td class="v">{{ f.location.name if f.location }}</td>
+        <td class="l">Purch. From:</td><td class="v">{{ f.seller.name if f.seller }}</td></tr>
+    <tr><td class="l">City/State:</td><td class="v">{{ f.city_state or '' }}</td>
+        <td class="l">Purch. Date:</td><td class="v">{{ dp }}</td>
+        {% if no_price %}<td></td><td></td>{% else %}
+        <td class="l">Purch. Price:</td><td class="v">{{ m(f.price_paid) }}</td>{% endif %}</tr>
+    <tr><td class="l">Sight/Scope:</td><td class="v">{{ f.sight_type.name if f.sight_type }}</td>
+        <td class="l">Sight Manuf.:</td><td class="v">{{ f.optic_manufacturer_name }}</td>
+        <td class="l">Sight Model:</td><td class="v">{{ f.optic_model_name }}</td></tr>
+    <tr><td class="l">Sight Serial#:</td><td class="v">{{ f.optic_serial or '' }}</td>
+        {% if no_price %}<td></td><td></td>{% else %}
+        <td class="l">Sight Price:</td><td class="v">{{ m(f.optic_cost) }}</td>{% endif %}
+        <td class="l">Ported:</td><td class="v">{{ f.ported|yesno }}</td></tr>
+    <tr><td class="l">Compensated:</td><td class="v">{{ f.compensated|yesno }}</td>
+        <td class="l">Threaded Barrel:</td><td class="v">{{ f.threaded_barrel|yesno }}</td>
+        <td class="l">Thread Size:</td><td class="v">{{ f.thread_size_name }}</td></tr>
+    <tr><td class="l">Light/Laser Mfr.:</td><td class="v">{{ f.light_manufacturer_name }}</td>
+        <td class="l">Light/Laser Model:</td><td class="v">{{ f.light_model_name }}</td>
+        <td class="l">Light/Laser Serial#:</td><td class="v">{{ f.light_serial or '' }}</td></tr>
+    {% if not no_price %}
+    <tr><td class="l">Light/Laser Price:</td><td class="v">{{ m(f.light_cost) }}</td>
+        {% if f.accessories_cost is not none %}<td class="l">Accessories Price:</td><td class="v">{{ m(f.accessories_cost) }}</td>{% else %}<td></td><td></td>{% endif %}
+        {% if f.work_cost is not none %}<td class="l">Work Performed:</td><td class="v">{{ m(f.work_cost) }}</td>{% else %}<td></td><td></td>{% endif %}</tr>
+    <tr><td></td><td></td><td></td><td></td>
+        <td class="l">Total Price:</td><td class="v"><strong>{{ m(f.total_cost) }}</strong></td></tr>
+    {% endif %}
+  </table>
+  {% if f.work_records %}
+  <div class="block"><div class="l">Work Performed:</div><div class="v work">{% for w in f.work_records %}{{ '\n' if not loop.first }}{{ w.date_done.strftime('%m/%d/%Y') if w.date_done else '' }}{{ ' – ' if w.date_done and (w.company or w.work) }}{{ w.company or '' }}{{ ': ' if w.company and w.work }}{{ w.work or '' }}{% if not no_price and w.cost is not none %} ({{ m(w.cost) }}){% endif %}{% endfor %}</div></div>
+  {% endif %}
+  <div class="block"><div class="l">Accessories:</div><div class="v">{{ f.accessories_text or '' }}{% for a in f.accessories %}{{ '\n' if f.accessories_text or not loop.first }}{{ a.description }}{% endfor %}</div></div>
+  <div class="block"><div class="l">Notes:</div><div class="v">{{ f.notes or '' }}</div></div>
+  <div class="block"><div class="l">Unique Marks:</div><div class="v">{{ f.unique_marks or '' }}</div></div>
+</section>
+{% endfor %}
+</body></html>

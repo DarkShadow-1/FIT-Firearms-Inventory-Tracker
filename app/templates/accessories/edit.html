@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ a.name }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Edit accessory</h1><div class="muted">{{ a.name }}{% if a.firearm %} · on {{ a.firearm.title }} ({{ a.firearm.record_number }}){% endif %}</div></div>
+  <div class="toolbar"><a class="btn" href="/accessories/{{ a.id }}/install?back={{ back_url|urlencode }}" title="Make it a firearm's sight/scope or light/laser">Install on firearm…</a>
+  <a class="btn" href="{{ back_url }}">Cancel</a></div></div>
+<div class="panel">
+  <form method="post" action="/accessories/{{ a.id }}">
+    <input type="hidden" name="back" value="{{ back_url }}">
+    <div class="fields">
+      <div class="field"><label>Name *</label><input type="text" name="name" value="{{ a.name }}" required autofocus></div>
+      <div class="field"><label for="cat_edit">Category</label>
+        <select name="category_id" id="cat_edit" data-quickadd="accessory-categories" data-label="Accessory Category">
+          <option value="">—</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id == a.category_id }}>{{ c.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option></select></div>
+      <div class="field"><label>Manufacturer</label><input type="text" name="manufacturer" value="{{ a.manufacturer or '' }}"></div>
+      <div class="field"><label>Model</label><input type="text" name="model" value="{{ a.model or '' }}"></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial_number" value="{{ a.serial_number or '' }}" autocomplete="off" data-serial-for="#qty_edit"></div>
+      <div class="field"><label>Quantity</label><input type="number" name="quantity" id="qty_edit" value="{{ a.qty }}" min="1" max="10000" step="1">
+        <span class="small muted" data-serial-note hidden>A serial number means one item, so the quantity is 1.</span></div>
+      <div class="field"><label>Cost (each)</label><input type="text" inputmode="decimal" name="cost" value="{{ a.cost if a.cost is not none else '' }}" placeholder="0.00">
+        <span class="small muted">What you paid for one. The line total is quantity × cost.</span></div>
+      <div class="field"><label>Location</label>
+        <select name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == a.location_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Firearm</label>
+        <select name="firearm_id"><option value="">Not assigned</option>
+          {% for f in firearms %}<option value="{{ f.id }}" data-loc="{{ f.location.name if f.location else '' }}" {{ 'selected' if f.id == a.firearm_id }}>{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select>
+        <span class="small muted">Assigning adds its cost to that firearm's total.</span></div>
+      <div class="field wide"><label>Notes</label><input type="text" name="notes" value="{{ a.notes or '' }}"></div>
+    </div>
+    <div class="toolbar"><button class="primary" type="submit">Save changes</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+{% include "accessories/_history.html" %}
+{% include "_quickadd.html" %}
+{% endblock %}

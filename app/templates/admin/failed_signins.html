@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Failed sign-ins{% endblock %}
+{% block content %}
+<div class="pagehead"><div><a class="small" href="/admin">← Admin</a><h1>Failed sign-ins</h1>
+  <div class="muted">Every wrong password and every attempt refused by the lockout, newest first. Kept for {{ keep_days }} days.</div></div>
+  <div class="toolbar">{% if lockout_on %}<a class="btn" href="/admin#lockout">Sign-in protection</a>{% endif %}</div></div>
+<form method="get" class="inline" style="margin-bottom:.75rem">
+  <div class="field"><label>Username or IP address</label><input type="search" name="q" value="{{ q }}" placeholder="e.g. dave or 192.168.1.20"></div>
+  <button type="submit">Filter</button>{% if q %}<a class="btn" href="/admin/failed-signins">Show all</a>{% endif %}
+</form>
+<p class="small muted">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}{% if q %} matching “{{ q }}”{% endif %}.
+  The username is whatever was typed, even if no such account exists.</p>
+{% if rows %}
+<div class="panel tablewrap" style="padding:0">
+<table>
+  <thead><tr><th>Date</th><th>Time</th><th>Username</th><th>IP address</th><th>Result</th></tr></thead>
+  <tbody>{% for r in rows %}
+  <tr><td class="nowrap">{{ r.at|date('%m/%d/%Y') }}</td><td class="nowrap">{{ r.at|date('%I:%M:%S %p') }}</td>
+    <td>{{ r.username }}</td><td class="nowrap"><a href="?q={{ r.ip|urlencode }}">{{ r.ip }}</a></td>
+    <td><span class="badge {{ 'red' if r.outcome != 'wrong' else 'grey' }}">{{ outcomes.get(r.outcome, r.outcome) }}</span></td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+<div class="toolbar">{% if page > 1 %}<a class="btn" href="?page={{ page - 1 }}&q={{ q|urlencode }}">Newer</a>{% endif %}<span class="muted">Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a class="btn" href="?page={{ page + 1 }}&q={{ q|urlencode }}">Older</a>{% endif %}</div>
+{% else %}<div class="panel"><p class="muted">No failed sign-ins{% if q %} matching “{{ q }}”{% endif %} in the last {{ keep_days }} days.</p></div>{% endif %}
+{% endblock %}

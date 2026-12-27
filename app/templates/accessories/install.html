@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Install {{ a.name }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Install on firearm</h1>
+  <div class="muted">{{ a.name }}{% if a.manufacturer or a.model %} · {{ a.manufacturer or '' }} {{ a.model or '' }}{% endif %}{% if a.serial_number %} · S/N {{ a.serial_number }}{% endif %}{% if a.qty > 1 %} · 1 of {{ a.qty }}{% endif %}</div></div>
+  <a class="btn" href="{{ back_url }}">Cancel</a></div>
+<div class="panel">
+  <p>Makes this accessory the firearm's sight/scope or light/laser – it then shows on the firearm's page and datasheet,
+    and its cost moves into the firearm's sight or light cost. If the firearm already has one, that one is moved to
+    storage as an accessory.{% if a.qty > 1 %} One of the {{ a.qty }} is taken; the rest stay here.{% endif %}</p>
+  <form method="post" action="/accessories/{{ a.id }}/install" id="install-form">
+    <div class="fields">
+      <div class="field"><label>Firearm</label>
+        <select name="firearm_id" id="inst-firearm" required><option value="">Choose…</option>
+          {% for f in firearms %}<option value="{{ f.id }}" {{ 'selected' if f.id == a.firearm_id }}
+            data-optic="{{ ((f.optic_name or '') ~ ' ' ~ f.optic_manufacturer_name ~ ' ' ~ f.optic_model_name)|trim if (f.optic_model_id or f.optic_serial or f.optic_name) else '' }}"
+            data-light="{{ ((f.light_name or '') ~ ' ' ~ f.light_manufacturer_name ~ ' ' ~ f.light_model_name)|trim if (f.light_model_id or f.light_serial or f.light_name) else '' }}"
+            data-loc="{{ f.location_id or '' }}">{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select></div>
+      <div class="field"><label>Install as</label>
+        <select name="slot" id="inst-slot">
+          <option value="optic" {{ 'selected' if guess == 'optic' }}>Sight / Scope</option>
+          <option value="light" {{ 'selected' if guess == 'light' }}>Light / Laser</option></select></div>
+      <div class="field" id="inst-sighttype"><label>Type of sights</label>
+        <select name="sight_type_id"><option value="">—</option>
+          {% for o in sight_types %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Manufacturer</label><input type="text" name="manufacturer" value="{{ a.manufacturer or '' }}">
+        <span class="small muted">Added to the sight/light manufacturer list if it's not there yet.</span></div>
+      <div class="field"><label>Model</label><input type="text" name="model" value="{{ a.model or '' }}"></div>
+    </div>
+    <div class="flash warn small" id="inst-current" hidden></div>
+    <div class="fields" id="inst-oldloc" hidden>
+      <div class="field"><label>Move the current one to</label>
+        <select name="old_location_id" id="inst-oldloc-sel"><option value="">— (no location)</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if a.effective_location and a.effective_location.id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="toolbar"><button class="primary" type="submit">Install</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  const fa = document.getElementById("inst-firearm"), slot = document.getElementById("inst-slot");
+  const cur = document.getElementById("inst-current"), old = document.getElementById("inst-oldloc");
+  const st = document.getElementById("inst-sighttype");
+  function update() {
+    const o = fa.options[fa.selectedIndex];
+    const has = o && o.value ? (slot.value === "optic" ? o.dataset.optic : o.dataset.light) : "";
+    st.hidden = slot.value !== "optic";
+    cur.hidden = old.hidden = !has;
+    if (has) cur.textContent = "This firearm already has a " + (slot.value === "optic" ? "sight/scope" : "light/laser")
+      + ": " + has + ". It will be moved to storage as an accessory.";
+  }
+  fa.addEventListener("change", update); slot.addEventListener("change", update); update();
+})();
+</script>
+{% endblock %}

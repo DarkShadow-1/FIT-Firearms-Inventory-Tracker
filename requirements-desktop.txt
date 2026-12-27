@@ -1,0 +1,20 @@
+# Desktop apps (Windows, macOS, Linux). PDFs are made by FIT's own engine (Chrome headless shell) or Edge/Chrome,
+# so no WeasyPrint/Pango.
+fastapi==0.168.1
+uvicorn==0.58.0
+jinja2==3.1.6
+python-multipart==0.0.34
+itsdangerous==2.2.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+argon2-cffi==25.1.0
+cryptography==51.0.1
+pillow==13.0.0
+pi-heif==1.4.0
+openpyxl==3.1.5
+pywebview==6.2.1; sys_platform != "linux"    # the app window (the Linux app uses the web browser)
+keyring==25.7.0
+SecretStorage==3.5.0; sys_platform == "linux"   # keyring on Linux: GNOME Keyring / KDE Wallet (Secret Service)
+jeepney==0.9.0; sys_platform == "linux"
+sqlcipher3==0.7.0      # whole-database encryption (SQLCipher 4, AES-256) in the desktop apps
+certifi==2026.11.20    # trusted certificates for the update check (GitHub) and alert webhooks

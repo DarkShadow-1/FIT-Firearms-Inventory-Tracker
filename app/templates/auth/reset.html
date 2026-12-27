@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<div class="auth panel">
+  <h1>Reset password</h1>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/reset-password">
+    <div class="field"><label for="u">Username</label><input id="u" type="text" name="username" value="{{ username }}" autocomplete="username" required {{ '' if username else 'autofocus' }}></div>
+    <div class="field"><label for="c">Recovery code (from the email)</label><input id="c" type="text" name="code" placeholder="XXXX-XXXX" autocomplete="one-time-code" required {{ 'autofocus' if username }} style="text-transform:uppercase;letter-spacing:.1em"></div>
+    <div class="field"><label for="p">New password (10+ characters)</label><input id="p" type="password" name="password" autocomplete="new-password" minlength="10" required></div>
+    <div class="field"><label for="p2">New password again</label><input id="p2" type="password" name="confirm" autocomplete="new-password" minlength="10" required></div>
+    <button class="primary" type="submit" style="width:100%;justify-content:center">Set new password</button>
+  </form>
+  <p class="small" style="margin-top:1rem"><a href="/forgot-password">Send a new code</a> · <a href="/login">Back to sign in</a></p>
+</div>
+{% endblock %}

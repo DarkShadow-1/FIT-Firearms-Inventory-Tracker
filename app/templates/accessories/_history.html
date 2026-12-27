@@ -1,0 +1,8 @@
+<div class="panel" id="history">
+  <h3>History</h3>
+  {% if history %}
+  <ul class="history">
+    {% for h in history|reverse %}<li><span class="muted nowrap">{{ h.at|date }}</span> {{ h.text }}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="muted small" style="margin:0">Nothing recorded yet. Moves between locations and firearms will show here.</p>{% endif %}
+</div>

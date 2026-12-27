@@ -1,0 +1,135 @@
+name: Build and publish image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/darkshadow-1/fit
+
+jobs:
+  # Full test of the Docker version on its encrypted database (SQLCipher).
+  # The image below is only built and published when every test passes.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIT_SESSION_SECRET: ci-session-secret-0123456789abcdef
+      FIT_ENCRYPTION_KEY: ci-encryption-key-0123456789abcdef
+      FIT_DATA_DIR: /tmp/fitdata
+      FIT_BACKUP_DIR: /tmp/fitbackups
+      FIT_SECURE_COOKIES: "false"
+      FIT_BACKUPS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: System packages (PDF engine libraries)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 >/dev/null
+      - name: Install
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt httpx aiosmtpd pypdf
+      - name: Installer check (install.sh is valid; its compose files match the repo's)
+        run: bash tests/install_script_test.sh
+      - name: Full test on the encrypted database (SQLCipher)
+        env:
+          FIT_DB_KEY: 7f3c1e5a9b2d4c6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e
+          FIT_BACKUP_PASSWORD: ci-backup-password-only
+          FIT_DATA_DIR: /tmp/fit3data
+          FIT_BACKUP_DIR: /tmp/fit3backups
+        run: |
+          python -m app.cli prepare-db
+          python -c "from app.db import database_encryption; r = database_encryption(); print(r); assert r.startswith('on')"
+          python tests/smoke_test.py "app/assets/FIT Example Spreadsheet.xlsx"
+          python tests/transfer_test.py
+          python tests/settings_test.py docker
+          python tests/accessory_qty_test.py
+          python tests/work_test.py
+          python tests/release_118_test.py
+          python tests/release_220_test.py
+          python tests/release_230_test.py
+          python tests/release_240_test.py
+          python tests/release_242_test.py
+          python tests/release_310_test.py
+          python tests/release_320_test.py
+          python tests/release_400_test.py
+          python tests/release_250_test.py docker
+          pip install playwright==1.66.1
+          python tests/busy_cursor_test.py
+          python tests/release_330_test.py
+
+  container:
+    # The image, run for real: a new install (encrypted database), a FIT 2.x setup refused with a
+    # clear message, non-root user, file ownership, backups and restore into a root-owned host
+    # folder, headers, and the pinned Caddy version (also on Dependabot pull requests).
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: fit:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run the image
+        run: bash tests/container_test.sh fit:ci
+
+  build:
+    needs: [test, container]
+    if: github.event_name != 'pull_request'     # pull requests (e.g. Dependabot) are tested, not published
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The version comes from app/__init__.py (__version__), so every push to
+      # main publishes <version>, <major.minor> and latest. Tags v*.*.* also work.
+      - id: ver
+        run: |
+          v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "minor=${v%.*}" >> "$GITHUB_OUTPUT"
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ steps.ver.outputs.version }}
+            type=raw,value=${{ steps.ver.outputs.minor }}
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

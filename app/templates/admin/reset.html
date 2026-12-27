@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Reset database{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:640px">
+  <h1>Reset database</h1>
+  <p>This permanently deletes <strong>all {{ count }} firearms, {{ photos }} photos</strong>, documents, ammo, accessories, and every drop-down list,
+     so you can import the workbook fresh. Your login and the audit log are kept.</p>
+  <p>A backup is made first, so this can be undone with a restore.</p>
+  <form method="post" action="/admin/reset" data-busy>
+    <div class="field"><label>Type <strong>RESET</strong> to confirm</label><input type="text" name="confirm" autocomplete="off" required></div>
+    {% if guard %}<div class="field"><label>FIT password <span class="muted small">(needed while sign-in is off)</span></label><input type="password" name="guard_password" autocomplete="current-password" required></div>{% endif %}
+    <label class="check small" style="margin-bottom:1rem"><input type="checkbox" name="skip_backup"> Skip the safety backup (not recommended)</label>
+    <button class="danger" type="submit">Delete everything</button>
+    <a class="btn" href="/admin">Cancel</a>
+  </form>
+</div>
+{% endblock %}

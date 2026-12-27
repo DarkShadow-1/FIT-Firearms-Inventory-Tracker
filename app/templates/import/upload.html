@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Import firearms{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Import firearms</h1>
+  <div class="muted">Add firearms from a spreadsheet. Photos are added afterwards on each firearm’s page.</div></div></div>
+
+{% if existing %}
+<div class="flash warn">The database already has {{ existing }} firearm{{ 's' if existing != 1 }}. Importing needs an empty database:
+  <a href="/admin/reset">reset the database</a> first (a backup is made automatically).</div>
+{% endif %}
+
+<div class="panel exports">
+  <h2>FIT – Firearms Inventory Tracker Import Instructions</h2>
+  <p><strong>Already keep your inventory in a spreadsheet?</strong> You don't have to type it all in again. The example spreadsheet below is the layout FIT reads automatically: copy your firearms into it, upload it here, and FIT adds them all at once. It's for getting started in an empty FIT – after that, add and edit firearms in FIT itself. Starting from scratch? Use <a href="/firearms/new">+ Add firearm</a> instead.</p>
+  <p>There are 3 worksheets inside of the spreadsheet file called "FIT Example Spreadsheet.xlsx". The first is called “Instructions”. This explains the spreadsheet and how to use it. The second worksheet is called "Firearms_List" which is the worksheet you complete to import. The third worksheet is called “Index_Lists” which is used to provide the information used in the drop-down fields.</p>
+  <div class="toolbar">
+    <button data-action="save" data-url="/import/example.xlsx" data-filename="FIT Example Spreadsheet.xlsx">Download FIT Example Spreadsheet.xlsx…</button>
+    <span class="progress"></span>
+  </div>
+</div>
+
+<form class="panel" method="post" action="/import" enctype="multipart/form-data" data-busy>
+  <h2>Import your spreadsheet</h2>
+  <div class="field"><label>Spreadsheet (.xlsx or .xlsm)</label>
+    <input type="file" name="workbook" accept=".xlsx,.xlsm" required></div>
+  <p class="small muted">Nothing is saved until you review and confirm on the next page.</p>
+  <button class="primary" type="submit">Upload and preview</button>
+</form>
+{% endblock %}

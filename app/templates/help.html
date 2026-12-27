@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% set WIN = EDITION == "windows" %}{% set MAC = EDITION == "mac" %}{% set LNX = EDITION == "linux" %}{% set AND = EDITION == "android" %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Help</h1>
+    <p class="muted">How every screen, button and setting in FIT works{% if DESKTOP %} ({{ APP_KIND }}){% endif %}.</p></div>
+  <div class="toolbar exports"><span class="progress small muted"></span><button class="primary" data-action="save" data-url="/help/guide.pdf" data-filename="FIT Instructions Guide.pdf" title="The complete manual: installing, setting up, using and looking after FIT, with a table of contents and a glossary">Download the FIT Instructions Guide (PDF)…</button></div>
+</div>
+
+<div class="help-search panel">
+  <label for="help-q">Search help</label>
+  <input type="search" id="help-q" placeholder="e.g. backup, serial, print, dark mode, thread…" autocomplete="off" autofocus>
+  <p class="small muted" id="help-count" aria-live="polite"></p>
+</div>
+
+<div class="help-layout">
+<nav class="help-toc panel" aria-label="Help topics">
+  <strong>Topics</strong>
+  <ol id="help-toc-list"></ol>
+</nav>
+
+<div class="help-body">
+
+<section class="help-topic panel" id="start" data-title="Getting started">
+<h2>Getting started</h2>
+<p>FIT keeps your firearms, sights and lights, accessories and ammo in one place, with photos, documents,
+costs and printable datasheets for insurance.</p>
+<ul>
+  <li><strong>First start:</strong> create your login (username and a password of 10+ characters). FIT is for one person, so there is only one login.</li>
+  <li><strong>Bring in your spreadsheet:</strong> use <a href="/import">Import</a> to load your Excel workbook, or <strong>+ Add</strong> to enter firearms one at a time.</li>
+  <li><strong>Moving data from another FIT copy</strong> (Docker, Windows, Mac, Linux, Android): use <a href="/admin/transfer">Admin → Transfer</a>.</li>
+  <li><strong>First-time setup:</strong> the <strong>Require sign-in</strong> switch is on by default. Turn it off and FIT opens straight to the dashboard{% if not DESKTOP %} – a password is still set, for the protected actions described under <a href="#settings">Settings</a>{% else %} without a username or password{% endif %}.</li>
+  <li><strong>Signing out:</strong> the <em>Sign out</em> link (top right). FIT can also sign you out after a time without activity – see <a href="#settings">Settings</a>.</li>
+  <li><strong>The whole manual</strong> – installing, setting up, everyday use, backups, updates and a glossary – is the <strong>FIT Instructions Guide</strong>: the button at the top of this page saves it as a PDF.</li>
+  {% if not DESKTOP %}<li><strong>Keep FIT on your home network.</strong> Use it at home, or from outside only through a VPN (WireGuard, Tailscale, your router's VPN). <strong>Never forward FIT's ports to the internet</strong> – see <a href="#docker-upgrade">Docker notes</a>.</li>{% endif %}
+</ul>
+</section>
+
+<section class="help-topic panel" id="menu" data-title="Top menu bar" data-keywords="quit exit close shut down navigation header light dark mode theme sun moon sign out logout">
+<h2>Top menu bar</h2>
+<p>The menu bar stays at the top of the window while you scroll, so it's always in reach.</p>
+<table class="small">
+<tr><th>Dashboard</th><td>The home page: counts, costs, backup status.</td></tr>
+<tr><th>Firearms</th><td>The list of all firearms, with search and filters.</td></tr>
+<tr><th>+ Add</th><td>Add a new firearm.</td></tr>
+<tr><th>Ammo</th><td>Ammunition on hand.</td></tr>
+<tr><th>Accessories</th><td>Accessories, plus every sight/scope and light/laser recorded on a firearm.</td></tr>
+<tr><th>Reports</th><td>Datasheets, inventory PDFs, summary and accessories reports – print or save.</td></tr>
+<tr><th>Lists</th><td>The drop-down lists (styles, manufacturers, calibers, locations…).</td></tr>
+<tr><th>Import</th><td>Import firearms from an Excel spreadsheet.</td></tr>
+<tr><th>Admin</th><td>Settings (sign-in, sessions, dashboard), backups (schedule, keep, checks), backup alerts,{% if not DESKTOP %} sign-in protection,{% endif %} password recovery (while sign-in is on), failed sign-ins, exports, transfer, encryption and duplicate checks, password, reset, version.</td></tr>
+<tr><th>Help</th><td>This page.</td></tr>
+<tr><th>Search box</th><td>Searches everything – see <a href="#search">Search</a>.</td></tr>
+<tr><th>☀ / ☾ button</th><td><strong>Light / dark mode.</strong> The sun means light mode is on, the crescent moon means dark mode is on. Click to switch. FIT remembers your choice; PDFs and printouts always stay light.</td></tr>
+<tr><th>Sign out</th><td>Ends your session. Hidden while sign-in is turned off.</td></tr>
+{% if DESKTOP %}<tr><th>Quit</th><td>Closes FIT – the same as closing its window. Anything you saved is kept; a form you haven't saved yet is lost.</td></tr>{% endif %}
+</table>
+</section>
+
+<section class="help-topic panel" id="dashboard" data-title="Dashboard" data-keywords="hide recently added home totals counts click filter type pcc pistol revolver rifle shotgun cost caliber gauge ammo backups jump">
+<h2>Dashboard</h2>
+<ul>
+  <li><strong>Count boxes</strong> (top row): Total firearms, then PCCs, Pistols, Revolvers, Rifles and Shotguns. Other styles and “(no style)” follow. Only active firearms are counted – sold ones are left out. <strong>Click a box</strong> to open the firearms list showing just that type (e.g. only Pistols); <em>Total firearms</em> opens the whole active list. The list's <em>Style</em> filter then shows the type, so you can change it or choose <em>All styles</em>.</li>
+  <li><strong>Jump to firearm…</strong> opens any firearm straight away. <strong>+ Add firearm</strong> starts a new one.</li>
+  <li>The cost, sold, <em>Ammo on hand</em> and <em>Recently added</em> boxes can each be hidden in <a href="#settings">Admin → Settings → Dashboard</a>.</li>
+  <li><strong>Cost of active firearms:</strong> what you paid for the firearms, sights/scopes, lights/lasers and linked accessories, and the total.</li>
+  <li><strong>Sold:</strong> how many were sold, what they cost, what they sold for and the difference. <em>View sold firearms</em> opens the sold archive.</li>
+  <li><strong>Backups:</strong> when the last backup ran. <em>Backup settings</em> goes to Admin.</li>
+  <li><strong>By caliber / gauge</strong> and <strong>Ammo on hand</strong>: quick totals.</li>
+  <li><strong>Recently added:</strong> the last five firearms you added.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="search" data-title="Search" data-keywords="search find look up everything serial number notes">
+<h2>Search</h2>
+<ul>
+  <li>Type in the <strong>Search…</strong> box at the top of every page and press Enter.</li>
+  <li>It searches firearms (including sold ones), sights/scopes and lights/lasers, accessories, ammo, work performed and document names – make, model, serial numbers, caliber, location, notes, companies and more.</li>
+  <li>Type several words to narrow it down: every word must match. Serial numbers match with or without spaces and dashes.</li>
+  <li>Results are grouped by kind, with the matching words highlighted; click one to open it.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="firearms-list" data-title="Firearms list" data-keywords="bulk edit many several at once select tick change location storage search filter style show active sold all sort record number">
+<h2>Firearms list</h2>
+<ul>
+  <li>Each row shows the firearm's first datasheet photo (📷 if it has none).</li>
+  <li><strong>Search</strong> looks in record number, manufacturer, model, serial numbers, sight/light, notes and work performed.</li>
+  <li><strong>Style</strong>, <strong>Caliber / gauge</strong> and <strong>Location</strong> narrow the list. <strong>Show</strong> picks <em>Active</em>, <em>Sold (archive)</em> or <em>All</em>.</li>
+  <li><strong>Click a column heading</strong> to sort by it (click again to reverse); FIT remembers it. Changing <em>Sort by</em> goes back to that order.</li>
+  <li><strong>Sort by</strong>: <em>Manufacturer, Model, Serial</em> (inventory order) or <em>Record number</em>.</li>
+  <li>Click <strong>Apply</strong> to use the choices. Click a firearm to open it.</li>
+  <li><strong>Change many at once (bulk edit):</strong> tick the box at the start of each row – or the box in the heading for every firearm shown – then click <strong>Edit selected (n)</strong>. Choose new values for the fields you want to change: <em>Storage location</em>, <em>Style</em>, <em>Caliber / gauge</em>, <em>Finish</em>, <em>Action</em>, <em>Grip / stock material</em>, <em>Condition grade</em> or <em>Curio &amp; Relic eligible</em>; <em>(none – clear it)</em> empties a field. Everything left at <em>Leave as it is</em> stays as it is on each firearm. <em>Add to the notes</em> adds a line to each one's notes. Each change is in the audit log.</li>
+  <li><strong>Big collections:</strong> with more than 100 firearms the list comes in pages of 100 – <strong>◀ Prev</strong>, the page numbers and <strong>Next ▶</strong> are above and below it, and <strong>Show all</strong> puts every firearm on one page. A column heading sorts the page shown; <em>Sort by</em> orders every page. The Accessories list works the same way.</li>
+  <li>The <strong>Total cost</strong> column is firearm + sight/scope + light/laser + linked accessories + work performed.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="add-edit" data-title="Adding and editing a firearm" data-keywords="form record number style manufacturer model serial finish caliber action grip stock barrel capacity location purchase seller city state price date notes unique marks prior owners save">
+<h2>Adding and editing a firearm</h2>
+<ul>
+  <li><strong>+ Add</strong> opens an empty form; <strong>Edit</strong> on a firearm's page opens it filled in. Click <strong>Add firearm</strong> / <strong>Save changes</strong> at the bottom.</li>
+  <li>Fields marked <strong>*</strong> (Style, Manufacturer, Model) are required.</li>
+  <li><strong>Record number</strong> is filled in for you (001, 002 …) and never changes or gets reused, even if a firearm is deleted.</li>
+  <li><strong>Purchased From</strong> fills in <strong>City / State</strong> from the seller list.</li>
+  <li>Prices take plain numbers such as <code>649.99</code>; the totals update as you type.</li>
+  <li><strong>Work performed</strong> records machining, coating and other jobs – see <a href="#work">Work performed</a>.</li>
+  <li>The longer boxes at the bottom – <em>Accessories</em>, <em>Notes</em>, <em>Unique marks / damage</em>, <em>Prior owners</em> – are free text.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="work" data-title="Work performed" data-keywords="work performed gunsmith machining milling coating cerakote porting company date cost improvement upgrade">
+<h2>Work performed</h2>
+<p>Keep track of work done to a firearm – machining, milling, coating, porting, trigger jobs and so on – and what it cost.</p>
+<ul>
+  <li>On the firearm's <strong>Edit</strong> form, the <strong>Work performed</strong> section has one row per job: <strong>Company</strong>, <strong>Work performed</strong>, <strong>Date</strong> and <strong>Cost</strong>.</li>
+  <li><strong>+ Add another job</strong> adds a row; ✕ removes one. Click <strong>Save changes</strong> to keep them.</li>
+  <li>The costs are added to the firearm's <strong>total cost</strong> (shown as you type), and appear in the firearm's Cost box, the dashboard and reports.</li>
+  <li>The firearm's page lists the jobs with a total. The <strong>datasheet</strong> shows them under <em>Work Performed</em> (without prices on the no-price versions).</li>
+  <li>The Excel export has a <em>Work Performed</em> sheet; the Firearms sheet and CSV export include each firearm's jobs and their total cost.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="add-new" data-title="“+ Add new…” in drop-downs" data-keywords="quick add dropdown new value list missing">
+<h2>“+ Add new…” in drop-downs</h2>
+<p>Every drop-down on the forms ends with <strong>+ Add new…</strong>. Pick it, type the new value and click Add – it's
+saved to that list and selected right away, so you never have to leave the form. Models are added under the
+manufacturer you've chosen.</p>
+</section>
+
+<section class="help-topic panel" id="barrel" data-title="Barrel, thread size" data-keywords="ported compensated threaded barrel thread size pitch locked">
+<h2>Barrel, thread size</h2>
+<ul>
+  <li><strong>Ported</strong>, <strong>Compensated</strong> and <strong>Threaded Barrel</strong> are Yes / No.</li>
+  <li><strong>Threaded Barrel Size and Thread</strong> is locked (greyed out) unless Threaded Barrel is <em>Yes</em>. When open, the list shows the thread size and what it's used for side by side.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="sights-lights" data-title="Sights / scopes and lights / lasers" data-keywords="optic sight scope light laser manufacturer model serial cost category">
+<h2>Sights / scopes and lights / lasers</h2>
+<ul>
+  <li>Each firearm has one <strong>Sight / Scope</strong> (type, manufacturer, model, serial, cost) and one <strong>Light / Laser</strong> (manufacturer, model, serial, cost).</li>
+  <li>The model list shows only models of the chosen manufacturer.</li>
+  <li>Their costs are added to the firearm's total cost.</li>
+  <li>They also appear automatically on the <a href="#accessories">Accessories</a> page, where you can give them a category.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="serials" data-title="Serial numbers and the duplicate check" data-keywords="serial duplicate save anyway encrypted unreadable">
+<h2>Serial numbers and the duplicate check</h2>
+<ul>
+  <li>All serial numbers (firearm, sight/scope, light/laser, accessory) are stored <strong>encrypted</strong>.</li>
+  <li>When you save, FIT compares the serial with every other serial it holds (ignoring capitals, spaces and dashes). If it matches one from the same – or an unknown – manufacturer, you see where it's already used, with <strong>Save anyway</strong> or <strong>Go back</strong>.</li>
+  <li><a href="/admin">Admin</a> → <em>Duplicate serial numbers</em> lists any that already exist.</li>
+  <li>If a serial ever shows <strong>[unreadable…]</strong> see <a href="#encryption">Encryption check</a>.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="firearm-page" data-title="Firearm page" data-keywords="duplicate copy clone similar detail view prev next older newer jump datasheet pdf print cost details">
+<h2>Firearm page</h2>
+<ul>
+  <li><strong>◀ Prev / Next ▶</strong> and the jump drop-down move between firearms in inventory order.</li>
+  <li><strong>Duplicate</strong> starts a new firearm with this one's details – handy for a second one of the same model. The serial numbers, purchase and sale details, notes, photos and documents aren't copied. Nothing is created until you click <strong>Save</strong>.</li>
+  <li><strong>Edit</strong> opens the form. <strong>Datasheet PDF…</strong> and <strong>Datasheet (no prices) PDF…</strong> save that firearm's datasheet; <strong>🖨 Print datasheet</strong> / <strong>🖨 Print (no prices)</strong> print it.</li>
+  <li><strong>Cost</strong> shows each part of the total. <strong>Details</strong> shows every field.</li>
+  <li>Further down: Photos, Documents, Linked accessories, Mark as sold and Delete (below).</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="photos" data-title="Photos and datasheet photos" data-keywords="photo picture upload drop caption datasheet photo 1 2 3 viewer iphone heic delete">
+<h2>Photos and datasheet photos</h2>
+<ul>
+  <li><strong>Drop photos here or click to choose</strong>, then <strong>Upload photos</strong>. You can add many at once; iPhone HEIC photos work too.</li>
+  <li><strong>Datasheet photos:</strong> drag photos into the three boxes at the top of Photos – box 1 is the first photo on the datasheet. Drag between boxes to change the order; ✕ takes one off. It saves straight away. (You can still choose <em>Datasheet Photo 1, 2 or 3</em> under a photo and click <strong>Save</strong>.)</li>
+  <li><strong>⟲ / ⟳</strong> turn a photo left or right. The original keeps its full quality.</li>
+  <li><strong>Location removed:</strong> phone photos often record where they were taken (GPS). FIT removes that from every photo it stores, keeping the date taken and camera.</li>
+  <li>Under each photo: type a <strong>Caption</strong> and click <strong>Save</strong>.</li>
+  <li>Click a photo to view it large; ◀ ▶ step through, <em>Original</em> opens the full file, ✕ closes.</li>
+  <li><strong>Delete</strong> removes a photo.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="documents" data-title="Documents" data-keywords="receipt manual certificate pdf upload document attachment">
+<h2>Documents</h2>
+<p>Keep receipts, manuals, certificates and other files with a firearm: choose the type, pick the file and click
+<strong>Upload</strong>. Click a document's name to open it; <strong>Delete</strong> removes it.</p>
+</section>
+
+<section class="help-topic panel" id="sold" data-title="Marking a firearm as sold" data-keywords="sell sold buyer sale date price archive unsell not sold">
+<h2>Marking a firearm as sold</h2>
+<ul>
+  <li>On the firearm page, fill in <strong>Sold to</strong>, <strong>Sale date</strong> and <strong>Sale price</strong>, then <strong>Mark as sold</strong>.</li>
+  <li>Sold firearms move to the sold archive: they're left out of counts, totals and reports but keep all their details. Find them with Firearms → Show → <em>Sold</em>.</li>
+  <li><strong>Mark as not sold</strong> puts it back in the active inventory.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="delete" data-title="Deleting a firearm" data-keywords="delete remove permanently">
+<h2>Deleting a firearm</h2>
+<p>At the bottom of the firearm page, type the record number and click <strong>Delete permanently</strong>.
+This removes the firearm, its photos and documents for good, and its record number is not reused. To keep a
+history, mark it as sold instead.</p>
+</section>
+
+<section class="help-topic panel" id="accessories" data-title="Accessories" data-keywords="bulk edit many select accessory category model serial cost link unlink assign firearm filter sort column total edit categories mounted save quantity qty magazines split separate items location same as firearm alphabetical swap install move to storage history replace light sight">
+<h2>Accessories</h2>
+<ul>
+  <li><strong>Change many at once:</strong> tick separate accessories (or the heading box for all shown), then <strong>Edit selected (n)</strong> to change their <em>Location</em> or <em>Category</em>, or add to their notes. Sights and lights on firearms are changed on the firearm.</li>
+  <li><strong>Add accessory:</strong> name (required), category, manufacturer, model, serial number, quantity, cost (each), location, the firearm it belongs to, and notes. Location left blank = <em>same as the firearm</em> when it's assigned to one.</li>
+  <li><strong>Quantity:</strong> for identical items such as 6 magazines, enter one row with quantity 6. <em>Cost</em> is what you paid for one; the row's cost is quantity × cost, and that is what goes into the totals and the firearm's total. An item with a <strong>serial number</strong> is always quantity 1 – to add several serial-numbered items, tick <strong>Add as separate items</strong>: FIT adds one row each (the serial goes on the first; add the others with Edit).</li>
+  <li><strong>Move to storage</strong> (on a sight/scope or light/laser's <strong>Edit</strong> page): takes it off the firearm and keeps it as an accessory at the location you choose – manufacturer, model, serial, cost, category, notes and history all come with it.</li>
+  <li><strong>Install on firearm…</strong> (on an accessory's <strong>Edit</strong> page): makes it a firearm's sight/scope or light/laser, so it shows on the firearm's page and datasheet. If the firearm already has one, that one is moved to storage at the location you pick – e.g. swapping an old light for a new one. One of a quantity is taken; the rest stay.</li>
+  <li><strong>History</strong> (at the bottom of every Edit page): when it was added, moved between locations or firearms, split, installed or taken off – it follows the item through every move. Earlier moves are rebuilt from the audit log.</li>
+  <li><strong>Split</strong> (rows with a quantity of 2 or more): move some of them to a firearm or another location – e.g. 4 of 6 magazines to the AR. They become their own row and the rest stay behind.</li>
+  <li>The list is in A–Z order by name.</li>
+  <li>The table also lists every <strong>sight/scope and light/laser</strong> recorded on a firearm (named <em>Sight / Scope</em> or <em>Light / Laser</em>). All rows look and work the same way.</li>
+  <li><strong>Category</strong>: pick from the drop-down in any row – it saves straight away.</li>
+  <li><strong>Edit</strong> changes everything else. For an accessory it opens its edit page (including which firearm it's assigned to); make the changes and click <strong>Save changes</strong>. For a sight/scope or light/laser it opens the same kind of page: name, category, type of sights, manufacturer, model, serial, cost, location (blank = same as the firearm) and notes. It always stays with its firearm. These can also be changed on the firearm's form. ✕ deletes an accessory. Linked accessories also have <strong>Edit</strong> on the firearm's page.</li>
+  <li><strong>Search</strong> (left of the filters): type and the list narrows as you type – name, category, manufacturer, model, serial number (with or without dashes), notes, location and firearm. Several words must all match. Esc clears it.</li>
+  <li><strong>Filters:</strong> Show, Category, Firearm and Location narrow the list (together with the search); <em>Clear filters</em> resets them all.</li>
+  <li><strong>Sort:</strong> click a column heading (click again to reverse). FIT remembers the sort.</li>
+  <li>The bottom lines show the cost of what's listed and the <strong>total accessories</strong> cost.</li>
+  <li><strong>Edit categories</strong> opens the Accessory Category list.</li>
+  <li><strong>Linking:</strong> an accessory linked to a firearm adds its cost to that firearm's total. Link or <em>Unlink</em> from the firearm page too.</li>
+  <li><strong>Print / Save as PDF</strong> on this page prints exactly what's shown – the search and every filter apply, and the report's title says what it was filtered by. The Reports page prints all accessories or one category.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="ammo" data-title="Ammo" data-keywords="ammunition rounds caliber brand load grain quantity location adjust">
+<h2>Ammo</h2>
+<ul>
+  <li><strong>Add ammo:</strong> caliber/gauge, brand, load (e.g. 124gr FMJ), quantity, location and notes, then <strong>Add</strong>.</li>
+  <li>Change a row and click its <strong>Save</strong>; ✕ deletes it.</li>
+  <li><strong>Quick adjust:</strong> type a number of rounds to add (or a negative number, e.g. <code>-50</code>, to subtract) and click <strong>Apply</strong>.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="reports" data-title="Reports" data-keywords="report datasheet pdf summary complete inventory no price np accessories print save zip folder insurance">
+<h2>Reports</h2>
+<table class="small">
+<tr><th>1</th><td><strong>All Individual PDF Datasheets</strong> – every firearm on its own datasheet. Print one per page, save as a ZIP, or save one PDF per firearm into a folder.</td></tr>
+<tr><th>2</th><td>Same as 1, <strong>without prices</strong>.</td></tr>
+<tr><th>3</th><td><strong>Complete Inventory</strong> – one PDF with every datasheet, one per page.</td></tr>
+<tr><th>4</th><td>Same as 3, without prices.</td></tr>
+<tr><th>5</th><td><strong>Single Individual Datasheet</strong> – pick one firearm.</td></tr>
+<tr><th>6</th><td>Same as 5, without prices.</td></tr>
+<tr><th>7</th><td><strong>Summary</strong> – one line per firearm with the grand total.</td></tr>
+<tr><th>8</th><td><strong>Accessories</strong> – all accessories, or one category, grouped with subtotals; shows quantity, notes and cost (quantity × cost each).</td></tr>
+</table>
+<ul>
+  <li>Only active firearms are included. The <em>no prices</em> versions are handy for sharing.</li>
+  <li><strong>Save as PDF…</strong> asks where to save. <strong>🖨 Print</strong>
+    {% if MAC %}opens the PDF in <strong>Preview</strong> – choose File → Print (⌘P) and the printer there.
+    {% else %}opens the print dialog, where you can choose any printer (or <em>Save as PDF</em>).{% endif %}</li>
+  {% if BROWSER_MODE %}<li>FIT is open in your web browser, so <strong>Save as PDF…</strong> and other exports go where the browser saves downloads (usually <em>Downloads</em>), or it asks, depending on the browser's settings.</li>{% endif %}
+</ul>
+</section>
+
+<section class="help-topic panel" id="lists" data-title="Drop-down lists" data-keywords="list lists style manufacturer finish caliber action grip location sight type optic seller thread light accessory category merge order active delete">
+<h2>Drop-down lists</h2>
+<ul>
+  <li><a href="/lists">Lists</a> shows every drop-down list. Open one to manage it.</li>
+  <li><strong>Add an entry:</strong> type the name (models also need a manufacturer; sellers have City/State; thread sizes have a description) and click Add.</li>
+  <li><strong>Order:</strong> lower numbers show first; 0 = alphabetical. <strong>Active:</strong> untick to hide an entry from the forms without deleting it. Click the row's <strong>Save</strong>.</li>
+  <li><strong>Delete</strong> only appears for entries nothing uses (see <em>Used by</em>).</li>
+  <li><strong>Merge two entries</strong> fixes duplicates and typos: every record using the first is switched to the second, then the first is removed.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="import" data-title="Importing a spreadsheet" data-keywords="import excel xlsx xlsm workbook spreadsheet example index lists firearms_list preview">
+<h2>Importing a spreadsheet</h2>
+<p><strong>What it's for:</strong> if you already keep your inventory in a spreadsheet, you don't have to type it all in again. <strong>FIT Example Spreadsheet.xlsx</strong> is the layout FIT reads: copy your firearms into its <em>Firearms_List</em> sheet (one row per firearm, one column per field) and FIT imports them all at once. It's meant for <strong>getting started</strong> – after that, add and change firearms in FIT itself. Starting from scratch? Just use <strong>+ Add</strong>.</p>
+<ul>
+  <li>Click <strong>Download FIT Example Spreadsheet.xlsx…</strong> for a template. It has an <em>Instructions</em> sheet, a <em>Firearms_List</em> sheet for your firearms and an <em>Index_Lists</em> sheet for the drop-down values.</li>
+  <li>Choose your file and click <strong>Upload and preview</strong>. Nothing is saved yet.</li>
+  <li>The preview lists the firearms to import and warns about values not in Index_Lists, serial numbers used more than once, and sellers whose City/State differ.</li>
+  <li>Click <strong>Import … firearms</strong> to save them.</li>
+  <li>Importing needs an <strong>empty</strong> FIT – a new install, or after Admin → Reset database. To move a whole inventory from another FIT copy, use <a href="#transfer">Transfer</a> instead – it also carries photos, documents, accessories and ammo.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="backups" data-title="Backups and restore" data-keywords="backup restore back up now folder nas password daily weekly bi-weekly biweekly monthly schedule how often keep number checked check passed automatic fit file encrypted raw zip new computer">
+<h2>Backups and restore</h2>
+<p class="small muted">Backing up, restoring, importing and transferring take a few seconds: while they run, the mouse pointer is an hourglass and the button says <em>Working…</em>.</p>
+{% if DESKTOP %}
+<ul>
+  <li><strong>How often:</strong> in Admin → Backups, choose <em>Daily</em>, <em>Weekly</em>, <em>Every 2 weeks (bi-weekly)</em>, <em>Monthly</em> or <em>Every … days</em> (1–365), then <strong>Save</strong>. The app backs up when it's open and the last backup is that old – Admin shows when the next one is due. <strong>Back up now</strong> makes one immediately.</li>
+  <li><strong>Keep this many:</strong> how many backups are kept (1–365, default 30). After each backup the oldest beyond that number are deleted.</li>
+  <li>The dashboard shows a <strong>red warning</strong> when a backup is 3 or more days later than its schedule, and a yellow one if the backup folder is on the same drive as FIT (a drive failure would take both) – unless it's a OneDrive, iCloud, Dropbox, Google Drive or Synology Drive folder.</li>
+  <li><strong>Backup folder:</strong> type a path or click <strong>Choose…</strong>, then <strong>Save</strong>. <em>Open folder</em> shows it. Default: <em>Documents/FIT Backups</em>. A NAS or cloud-synced folder keeps copies off this computer.</li>
+  <li>Each backup is one <code>.fit</code> file (<code>fit-backup-YYYYMMDD-HHMMSS.fit</code>) holding everything: firearms, accessories, ammo, work performed, history, lists, photos and documents. Admin shows how many are kept (30 unless changed).</li>
+  <li>Backups are <strong>encrypted</strong> (AES-256) with this computer's <strong>backup password</strong>, made by FIT and kept in {{ KEY_STORE_SHORT }}. They <em>don't</em> depend on the database key, so they still open if this computer is lost.</li>
+  <li><strong>Restore…</strong> next to a backup replaces everything in FIT with it (a backup of the current data is made first).</li>
+  <li><strong>Show backup password</strong> shows the password – <strong>write it down</strong>. It's needed to restore on a new computer, after reinstalling {{ OS_NAME }}, or if FIT ever can't open its database (see <a href="#encryption">Encryption and security</a>). With it, a backup can also be imported into any other FIT copy through <a href="#transfer">Transfer</a>.</li>
+  <li>If some serial numbers can't be read, FIT saves a <code>…-raw.zip</code> instead: an exact copy of the (encrypted) database and the photos, which only opens on this computer.</li>
+  <li><strong>Every backup is checked</strong> right after it's written: FIT reads the whole file back with the backup password and makes sure it's complete. <strong>Back up now</strong> then says <em>“Backup saved and checked: … (complete – data and 12 photo/document files)”</em>; Admin → Backups shows <em>Last check: ✓ Passed</em> with the time, and each checked backup has <em>✓ checked</em> next to it in the list (hover for details). A backup that fails is deleted and shown as <em>✗ Failed</em> with the reason – so every backup in the folder is one that opens.</li>
+  <li>To be told when a backup fails, set up <a href="#backup-alerts">backup alerts</a>.</li>
+</ul>
+{% else %}
+<ul>
+  <li>FIT backs up to the backup folder set in Docker (<code>FIT_BACKUP_PATH</code>) at the time in <code>FIT_BACKUP_TIME</code> (default 02:30). <strong>Back up now</strong> makes one immediately.</li>
+  <li><strong>How often:</strong> in Admin → Backups, choose <em>Daily</em>, <em>Weekly</em>, <em>Every 2 weeks (bi-weekly)</em>, <em>Monthly</em> (the same day each month) or <em>Every … days</em> (1–365), then <strong>Save</strong>. Admin shows the date and time of the next backup.</li>
+  <li><strong>Keep this many:</strong> how many backups are kept (1–365). It starts at <code>FIT_BACKUP_KEEP</code> (30); once saved in Admin, the Admin value is used. The oldest beyond that number are deleted after each backup.</li>
+  <li>The dashboard shows a <strong>red warning</strong> when a backup is 3 or more days later than its schedule.</li>
+  <li>Backups are <strong><code>.fit</code> files</strong> – the same format as the Windows, Mac, Linux and Android apps – holding the whole database, photos and documents, encrypted (AES-256) with the <strong>backup password</strong> (<code>FIT_BACKUP_PASSWORD</code> in <code>.env</code>; <a href="/admin/backup-password">Admin → Show backup password</a>). A backup can be restored here or imported into any other FIT copy.</li>
+  <li><strong>Every backup is checked</strong> right after it's written: FIT reads the whole file back with the backup password and makes sure it's complete. <strong>Back up now</strong> then says <em>“Backup saved and checked: …”</em>; Admin → Backups shows <em>Last check: ✓ Passed</em>, and each checked backup has <em>✓ checked</em> in the list. A backup that fails is deleted and shown as <em>✗ Failed</em> with the reason – so every backup in the folder is one that opens.</li>
+  <li><strong>Restore:</strong> <em>Restore…</em> next to a backup in Admin → Backups (it opens the backup with the backup password and shows what's in it before replacing anything), or from the command line: <code>docker exec -it fit-app ./entrypoint.sh restore /backups/&lt;file&gt;.fit</code>.</li>
+  <li><strong>Backups from FIT 2.x</strong> (<code>fit-backup-….tar.gz</code> or <code>.tar.gz.age</code>) are PostgreSQL backups: FIT 3 and 4 can't restore them directly. INSTALL-DOCKER.md (<em>Old backups</em>) explains how to open one with FIT 2.6 if you ever need to.</li>
+  <li>If the backup folder is full, the error says how much space the backup needs and how much is free; Admin shows the space used and free.</li>
+  <li>To be told when a backup fails, set up <a href="#backup-alerts">backup alerts</a>.</li>
+  <li>For moving to another computer, <a href="#transfer">Transfer</a> is easier.</li>
+</ul>
+{% endif %}
+</section>
+
+<section class="help-topic panel" id="backup-alerts" data-title="Backup alerts" data-keywords="alert alerts notify notification webhook home assistant ntfy email smtp gmail app password failed overdue backup test">
+<h2>Backup alerts</h2>
+<p>In <a href="/admin#alerts">Admin → Backup alerts</a>, FIT can tell you when a backup fails, when a scheduled backup is late (off; as soon as one is missed; or 1, 2, 3 or 7 days late – measured against the schedule, so a weekly backup isn't “late” after one day), and when backups work again. Set up a webhook, an email address, or both, then click <strong>Save and send a test alert</strong>.</p>
+<ul>
+  <li><strong>Home Assistant:</strong> create an automation with a <em>Webhook</em> trigger, copy its URL (e.g. <code>http://homeassistant.local:8123/api/webhook/fit-backup</code>) into FIT and choose <em>Home Assistant</em>. In the automation, use <code>{{ '{{' }} trigger.json.title {{ '}}' }}</code> and <code>{{ '{{' }} trigger.json.message {{ '}}' }}</code> in a notification. <code>trigger.json.event</code> is <code>failed</code>, <code>overdue</code>, <code>recovered</code> or <code>test</code>.</li>
+  <li><strong>ntfy:</strong> choose <em>ntfy</em> and paste the topic URL (e.g. <code>https://ntfy.sh/your-topic</code>). Failures arrive with high priority.</li>
+  <li><strong>Other:</strong> any URL that accepts a JSON POST with <code>event</code>, <code>title</code> and <code>message</code>.</li>
+  <li><strong>Email:</strong> your mail provider's SMTP server, port and security, and a username and password. Gmail and Outlook need an <em>app password</em> made in your account's security settings. The password is stored encrypted and never shown again.</li>
+  <li>The same failure is sent at most once every 12 hours, and an overdue alert at most once a day.</li>
+  {% if DESKTOP %}<li>The app can only send alerts while it's open.</li>{% endif %}
+</ul>
+</section>
+
+<section class="help-topic panel" id="backup-vs-transfer" data-title="Backup file or Transfer file?" data-keywords="difference backup transfer file fit password which one move restore copy new computer">
+<h2>Backup file or Transfer file?</h2>
+<p>Both are <code>.fit</code> files holding <em>everything</em> – firearms, sights and lights, accessories, ammo, work performed, history, lists, photos and documents – encrypted with AES-256. Either can be opened by any FIT copy (Docker, Windows, Mac, Linux, Android). The difference is <strong>who makes them, and which password opens them</strong>:</p>
+<table class="small">
+  <tr><th></th><th>Backup file</th><th>Transfer file</th></tr>
+  <tr><td>Made</td><td>By FIT, automatically on a schedule (and with <em>Back up now</em>)</td><td>By you, when you choose <em>Admin → Transfer → Export</em></td></tr>
+  <tr><td>Name</td><td><code>fit-backup-YYYYMMDD-HHMMSS.fit</code>, in the backup folder</td><td><code>FIT-transfer-….fit</code>, wherever you save it</td></tr>
+  <tr><td>Password</td><td>This copy's <strong>backup password</strong> (<a href="/admin/backup-password">Admin → Show backup password</a>{% if not DESKTOP %}, <code>FIT_BACKUP_PASSWORD</code>{% endif %}) – the same for every backup</td><td>A password <strong>you type</strong> for that one file</td></tr>
+  <tr><td>Kept</td><td>The last 30 (Admin → Backups → Keep), older ones deleted</td><td>Until you delete it</td></tr>
+  <tr><td>Use it to</td><td>Go back to how things were – after a mistake, a broken {{ DEVICE if DESKTOP else 'server' }} or a lost {{ DEVICE if DESKTOP else 'disk' }}: <em>Restore…</em> in Admin → Backups</td><td>Move or copy your inventory to <strong>another</strong> FIT copy (a new computer, the tablet, Docker): <em>Admin → Transfer → Open file</em> there</td></tr>
+</table>
+<ul>
+  <li>Restoring or importing either kind <strong>replaces</strong> everything in that copy of FIT – it doesn't merge (a backup of what was there is made first).</li>
+  <li>A backup can also be opened on another copy with <em>Admin → Transfer → Open file</em> and the backup password – handy when the old {{ DEVICE if DESKTOP else 'server' }} is gone.</li>
+  <li>Logins, the audit log and settings belong to each copy and are not carried over.</li>
+  <li>Write both passwords down, off this {{ DEVICE if DESKTOP else 'server' }}. Nobody, including FIT, can open the files without them.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="updates" data-title="Updates" data-keywords="update upgrade new version release download changelog what's new github check">
+<h2>Updates</h2>
+<ul>
+  <li>Once a day FIT asks GitHub which version is newest. When there's a newer one, the dashboard shows a note and <a href="/admin#updates">Admin → Updates</a> shows <strong>what's new</strong> (the changelog){% if DESKTOP %}, with <strong>Install now</strong> and <strong>Download only</strong> for this {{ DEVICE }} ({{ APP_KIND }}, {{ ARCH }}){% endif %}.</li>
+  <li><strong>Check now</strong> checks straight away. Untick <em>Check for new versions once a day</em> and Save to turn it off.</li>
+  <li>The check sends nothing about your inventory – only the request itself.</li>
+  {% if DESKTOP %}<li><strong>Install now</strong> makes a backup, downloads the update from FIT's Releases page, checks it against the SHA-256 fingerprint GitHub publishes (a file that doesn't match is deleted and nothing is installed), then {% if MAC %}closes FIT, replaces it in Applications and opens it again – macOS asks about the Keychain once more: click <em>Always Allow</em>{% elif LNX %}closes FIT, starts the new AppImage from the same folder and removes the old one{% elif AND %}opens Android's install screen: tap <em>Update</em> (the first time, Android asks you to allow FIT to install apps). FIT closes while it updates – open it again from its icon{% else %}closes FIT, runs the installer (a small progress window) and opens FIT again{% endif %}. A page shows the progress. FIT installs only when you click the button.</li>
+  <li><strong>By hand</strong> (<em>Download only</em>): {% if MAC %}open the downloaded .dmg, quit FIT and drag FIT to Applications (Replace).{% elif LNX %}quit FIT, make the new AppImage executable, start it, then delete the old one.{% elif AND %}tap the downloaded .apk (or open it from Downloads) and choose <em>Update</em>. Don't uninstall first – that deletes FIT's data.{% else %}run the downloaded installer; it closes FIT and installs the new version.{% endif %} Your data, keys and settings stay as they are.</li>
+  {% else %}<li><strong>Installing on Docker:</strong> installer setups – <code>cd /opt/fit &amp;&amp; bash install.sh</code>. Dockhand / Portainer – with <code>FIT_VERSION=latest</code> in the stack's .env, pull the image and redeploy. The database is brought up to date when the container starts.</li>{% endif %}
+  <li>Make a backup first (<em>Back up now</em>) – it takes seconds.</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="transfer" data-title="Transfer between FIT copies" data-keywords="transfer export import fit file move windows mac docker password replace encrypted encryption aes">
+<h2>Transfer between FIT copies</h2>
+<ul>
+  <li><strong>Export:</strong> type a password (8+ characters, twice) and click <strong>Export to file…</strong>. You get one password-protected <code>.fit</code> file with all firearms, photos, documents, accessories, ammo and lists.</li>
+  <li><strong>Import:</strong> choose the <code>.fit</code> file, type its password and click <strong>Open file…</strong>. FIT shows what's in it; <strong>Replace this copy</strong> then replaces everything here (a backup is made first).</li>
+  <li>Works between Docker, Windows, Mac, Linux and Android in any direction. Logins, the audit log and settings stay with each copy.</li>
+  <li><strong>Encryption:</strong> the whole file is encrypted (AES-256-GCM, with a key made from your password using scrypt). Inside it, serial numbers are stored readably, so the copy you import into can use them with its own keys – the password is what protects them.</li>
+  <li>Write the password down – the file can't be opened without it, and nobody (including FIT) can recover it. Use a long one, and don't send it along with the file.</li>
+  <li>{% if DESKTOP %}A backup is also a <code>.fit</code> file: import it here with the <a href="/admin/backup-password">backup password</a>.{% else %}Backups from the Windows, Mac, Linux and Android apps are <code>.fit</code> files too: import them here with that computer's backup password.{% endif %}</li>
+</ul>
+</section>
+
+<section class="help-topic panel" id="exports" data-title="Excel and CSV export" data-keywords="export excel csv spreadsheet download maintenance">
+<h2>Excel and CSV export</h2>
+<p>In <a href="/admin">Admin</a> → Maintenance, <strong>Export to Excel…</strong> saves every firearm (all fields, including
+sight/scope and light/laser details and work performed), accessory (with quantity), ammo entry and job as a workbook with
+Firearms, Ammo, Accessories and Work Performed sheets; <strong>Export CSV…</strong> saves the firearms, with the same fields, as a CSV file. These files are <em>not</em>
+password-protected and show serial numbers in plain text – keep them somewhere safe.</p>
+</section>
+
+<section class="help-topic panel" id="encryption" data-title="Encryption and security" data-keywords="encryption encrypted key database photos images documents files sqlcipher aes unreadable serial keychain credential manager banner red warning locked start fresh security protect privacy photos documents backup transfer password age env bitlocker filevault check">
+<h2>Encryption and security</h2>
+{% if DESKTOP %}
+<h3>What is encrypted</h3>
+<table class="small">
+  <tr><th>Item</th><th>Protection</th></tr>
+  <tr><td>The database (<code>fit.db</code>): every firearm, accessory, ammo entry, list, cost, note, login and the audit log</td><td><strong>Encrypted</strong> (SQLCipher, AES-256). The file can't be opened without FIT's database key.</td></tr>
+  <tr><td>Serial numbers</td><td>Encrypted a second time, on their own, with FIT's serial-number key</td></tr>
+  <tr><td>Backups (<code>.fit</code> files)</td><td><strong>Encrypted</strong> (AES-256) with your <a href="/admin/backup-password">backup password</a></td></tr>
+  <tr><td>Transfer files (<code>.fit</code>)</td><td><strong>Encrypted</strong> (AES-256) with the password you type when you export</td></tr>
+  <tr><td>Forms</td><td>Every form carries a secret token tied to the session, so another program or website can't send FIT a form.</td></tr>
+  <tr><td>Photos and documents (originals, display copies, thumbnails)</td><td><strong>Encrypted</strong> (AES-256) with a key that comes from the database key; FIT decrypts them only to show them or put them in a PDF. Location data is removed from photos.</td></tr>
+  <tr><td>Excel / CSV exports, saved PDFs</td><td><strong>Not encrypted</strong> – keep them somewhere safe</td></tr>
+</table>
+<p class="small">For exports and PDFs you save, turn on {{ DISK_ENCRYPTION|safe }}, which encrypts the whole drive.</p>
+
+<h3>The keys</h3>
+<ul>
+  <li>FIT makes its keys itself and keeps them in {{ KEY_STORE }} (“FIT - Firearms Inventory Tracker”){% if LNX %}. If no keyring is running, FIT keeps them in <code>secrets.json</code> in its data folder, readable only by you – Admin → About shows which ({% if KEY_STORE_FILE %}currently the file{% else %}currently the keyring{% endif %}). Then the encryption only protects copies of the database, not this computer: use full-disk encryption, or install GNOME Keyring or KDE Wallet{% endif %}. There's nothing to type or remember – except the <strong>backup password</strong>: <a href="/admin/backup-password">write it down</a>.</li>
+  <li>The keys belong to your account on this computer. Copying <code>fit.db</code> to another computer doesn't work – use <a href="#transfer">Transfer</a> or a backup.</li>
+  <li><strong>Never delete FIT's {{ KEY_ITEM }}{% if LNX %} (or <code>secrets.json</code>){% endif %}.</strong> Without it the database, photos and documents can't be opened. FIT keeps every key it has used in that entry, so a replaced key can still be found.</li>
+  <li><a href="/admin">Admin</a> → About shows <em>Database encryption: On</em>.</li>
+</ul>
+
+<h3>If FIT can't open the database</h3>
+<p>If the key is missing (for example after {% if MAC %}macOS is reinstalled, or if you clicked <em>Deny</em> on the Keychain question{% elif LNX %}Linux is reinstalled, or the keyring entry was deleted or the keyring was reset{% elif AND %}the tablet was reset to factory settings or its screen-lock security was changed in a way that wiped the Keystore{% else %}Windows is reinstalled or the Credential Manager entry was deleted{% endif %}), FIT says so when it starts and offers two choices:</p>
+<ul>
+  <li><strong>Quit</strong> – nothing is changed.{% if MAC %} If you clicked Deny, start FIT again and click <em>Always Allow</em>.{% endif %}</li>
+  <li><strong>Start fresh</strong> – FIT keeps the locked database and its photos (renamed <code>fit.db.locked-…</code> and <code>data/media.locked-…</code>) and opens an empty one. Then restore your latest backup: <a href="/admin/transfer">Admin → Transfer</a> → Import, choose the backup from your backup folder and type the backup password you wrote down.</li>
+</ul>
+
+<h3>Serial-number check</h3>
+<ul>
+  <li>FIT checks on every start that the serial-number key matches. <a href="/admin">Admin</a> → Encryption check shows whether all serial numbers can be read.</li>
+  <li>A <strong>red banner</strong> means the key doesn't match. Don't re-enter the serials: restore from a backup or Transfer file, or re-import the spreadsheet after a reset.</li>
+</ul>
+{% else %}
+<h3>What is encrypted</h3>
+<table class="small">
+  <tr><th>Item</th><th>Protection</th></tr>
+  <tr><td>The database (<code>/data/fit.db</code> in the <code>media</code> volume): every firearm, accessory, ammo entry, list, cost, note, login, setting and the audit log</td><td><strong>Encrypted</strong> (SQLCipher, AES-256) with <code>FIT_DB_KEY</code> (in <code>.env</code>). The file can't be opened without it – not by another program, nor from a copy of the volume. Admin → About shows <em>Database: Encrypted file – SQLCipher …</em>. Searching, filtering and sorting work as before.</td></tr>
+  <tr><td>Serial numbers (firearms, sights, lights, accessories)</td><td><strong>Encrypted</strong> a second time, on their own, with <code>FIT_ENCRYPTION_KEY</code> (in <code>.env</code>)</td></tr>
+  <tr><td>Photos and documents (originals, display copies, thumbnails)</td><td><strong>Encrypted</strong> (AES-256) in the <code>media</code> Docker volume, with a key that comes from <code>FIT_ENCRYPTION_KEY</code></td></tr>
+  <tr><td>Backups (<code>.fit</code> files)</td><td><strong>Encrypted</strong> (AES-256) with <code>FIT_BACKUP_PASSWORD</code> – the same format as the desktop apps</td></tr>
+  <tr><td>Transfer files (<code>.fit</code>)</td><td><strong>Encrypted</strong> (AES-256) with the password you type when you export</td></tr>
+  <tr><td>Forms</td><td>Every form and background request carries a secret token tied to your sign-in, so another website can't make your browser send FIT a form.</td></tr>
+  <tr><td>The FIT container</td><td>Runs as an ordinary user (<code>fit</code>), not root – Admin → About shows <em>Runs as</em>.</td></tr>
+  <tr><td>Connection to FIT</td><td>HTTPS (Caddy). Pages also tell the browser to run only FIT's own scripts, never to show FIT inside another site, and (over HTTPS) always to use HTTPS.</td></tr>
+  <tr><td>Excel / CSV exports, saved PDFs</td><td><strong>Not encrypted</strong> – keep them somewhere safe</td></tr>
+</table>
+<h3>The keys (in <code>.env</code>)</h3>
+<ul>
+  <li><code>FIT_DB_KEY</code> opens the database. <code>FIT_BACKUP_PASSWORD</code> opens the backups. <code>FIT_ENCRYPTION_KEY</code> opens serial numbers, photos and documents. They're kept in the stack's <code>.env</code>, outside the data volume, so a copy of the volume or a backup is useless without them.</li>
+  <li><strong>Never change or lose them. Keep a copy of <code>.env</code> somewhere safe, off the server</strong> (e.g. your password manager). If <code>FIT_DB_KEY</code> is wrong, FIT doesn't start and its log says <em>“FIT_DB_KEY in .env is not the key this database was made with”</em> – put the original back; nothing is deleted. If it's truly lost, a new install restores your latest backup with <code>FIT_BACKUP_PASSWORD</code>.</li>
+  <li>FIT checks on every start that <code>FIT_ENCRYPTION_KEY</code> matches. <a href="/admin">Admin</a> → Encryption check shows whether all serial numbers can be read. A <strong>red banner</strong> means the key doesn't match. Don't re-enter the serials: restore from a backup or Transfer file, or re-import the spreadsheet after a reset.</li>
+</ul>
+{% endif %}
+</section>
+
+<section class="help-topic panel" id="settings" data-title="Settings: sign-in, idle sign-out, dashboard" data-keywords="session sessions sign out everywhere all devices length hours forgot forgotten password recovery reset code email lockout locked lock out failed sign-in attempts ip address brute force protection unlock settings sign in login password off on require idle timeout time out inactivity sign out dashboard hide cost sold">
+<h2>Settings: sign-in, idle sign-out, dashboard</h2>
+<p>In <a href="/admin#settings">Admin → Settings</a>:</p>
+<ul>
+  <li><strong>Sign-in</strong> – on or off.
+    <ul>
+      <li><em>Turn sign-in off</em> asks for your current password. FIT then opens without a username or password, the <em>Sign out</em> link is hidden and the audit log marks entries “(no sign-in)”.</li>
+      {% if DESKTOP %}<li>Anyone who can use this {{ DEVICE }} account can then open FIT.</li>
+      {% else %}<li><strong>Docker:</strong> anyone on your network can then open FIT and see everything. The FIT password is still asked for to <strong>reset the database</strong>, to <strong>replace this copy</strong> from a Transfer file, and to <strong>turn sign-in back on</strong>.</li>{% endif %}
+      <li><em>Turn sign-in on</em> asks for your username and password (or lets you create them if there's no login yet) and signs you in.</li>
+    </ul></li>
+  <li><strong>Sessions</strong>
+    <ul>
+      <li><em>Sign out after no activity for</em> – the inactivity timeout: 5 minutes to 8 hours, or <em>Never (off)</em>.</li>
+      <li><em>A sign-in lasts at most</em> – 1 hour to 1 week (default 12 hours). After that you sign in again, even while using FIT.</li>
+      <li><strong>Sign out everywhere</strong> – ends every sign-in at once: other browsers, phones and this one. Use it after signing in on a computer you don't control, or if a device is lost.</li>
+      <li>Changing the password also signs out every other sign-in. None of this is used while sign-in is off.</li>
+    </ul></li>
+  <li><strong>Dashboard</strong> – <em>Hide the cost of firearms</em> removes the cost box (and costs in <em>Recently added</em>); <em>Hide sold firearms</em> removes the Sold box and sold firearms from <em>Jump to firearm</em>; <em>Hide Ammo on hand</em> and <em>Hide Recently added</em> remove those boxes. The other boxes widen to fill the space. Costs still show on firearm pages and in reports, and ammo on the Ammo page.</li>
+</ul>
+<p class="small muted">These settings belong to this copy of FIT – Reset, Restore and Transfer don't change them.</p>
+{% if not DESKTOP %}
+<h3 id="signin-protection">Sign-in protection</h3>
+<p>After too many wrong passwords, FIT refuses sign-in for a while. It counts failures separately for each <strong>username</strong> and each <strong>IP address</strong>, each with its own settings in <a href="/admin#lockout">Admin → Sign-in protection</a>:</p>
+<ul>
+  <li><strong>Lockout on</strong> – turn it on or off.</li>
+  <li><strong>Free attempts</strong> – wrong passwords allowed before any waiting (defaults: 5 per username, 10 per address).</li>
+  <li><strong>First wait</strong> – how long sign-in is refused after the first failure past the free ones (default 30 seconds).</li>
+  <li><strong>Each further failure</strong> – <em>multiplies the wait by</em> the growth (2 doubles it: 30 s, 1 min, 2 min…) or <em>adds seconds</em> (30: 30 s, 1 min, 1 min 30 s…).</li>
+  <li><strong>Longest wait</strong> – the wait never grows past this (default 15 minutes).</li>
+  <li><strong>Forget failures after</strong> – the count starts again after this many hours without a failure (default 24).</li>
+</ul>
+<p>While a username or address is locked, FIT doesn't even check the password. A correct sign-in clears the counts. Below the settings, <em>Current counts</em> shows who has recent failures, with <strong>Clear</strong> to unlock one. Locked out yourself? Wait, sign in from another device, or run <code>docker exec -it fit-app ./entrypoint.sh unlock</code> on the server.</p>
+{% endif %}
+<h3 id="password-recovery">Forgotten password (recovery by email)</h3>
+<p>Turn on <a href="/admin#recovery">Admin → Password recovery</a> (it needs your current password, and the email server from <a href="#backup-alerts">Backup alerts</a>) and choose the address codes go to. The <em>Password recovery</em> section only appears while <strong>sign-in is on</strong> – with sign-in off there's no password to forget. The sign-in page then shows <strong>Forgot password?</strong>:</p>
+<ol>
+  <li>Type your username and click <strong>Email me a code</strong>. FIT always answers the same way, whether or not the username exists.</li>
+  <li>The email holds an 8-character code like <code>K7QM-3XWP</code> (no look-alike characters). It works <strong>once</strong>, for <strong>15 minutes</strong>.</li>
+  <li>On <em>Reset password</em>, enter the code (any case, dash optional) and the new password twice (10+ characters).</li>
+</ol>
+<ul>
+  <li>At most 3 codes per hour. 5 wrong tries cancel a code. Wrong codes {% if not DESKTOP %}count toward the <a href="#signin-protection">sign-in lockout</a> and {% endif %}appear in <a href="#failed-signins">Failed sign-ins</a>.</li>
+  <li>After a reset{% if not DESKTOP %}, every other signed-in session (other browsers and devices) is signed out, and{% endif %} FIT emails <em>“Your FIT password was changed”</em> – also after <strong>Change password</strong>.</li>
+  <li>Anyone who can read that mailbox can reset your FIT password, so use an email account with two-factor sign-in.</li>
+  {% if DESKTOP %}<li><strong>Set it up before you need it.</strong> The {{ APP_KIND }} has no other way to reset a forgotten password, and it can only send the email while it's open (it is, on the sign-in page). Your data and backups aren't affected – the database key and backup password are kept in {{ KEY_STORE_SHORT }}, not in the FIT password.</li>
+  {% else %}<li>Without email: <code>docker exec -it fit-app ./entrypoint.sh set-password &lt;username&gt;</code> on the server.</li>{% endif %}
+</ul>
+<h3 id="failed-signins">Failed sign-ins</h3>
+<p><a href="/admin/failed-signins">Admin → Failed sign-ins</a> lists every wrong password{% if not DESKTOP %} and every attempt refused by the lockout{% endif %}: date, time, the username typed, the IP address and the result. Filter by username or address; click an address to see everything from it. Entries are kept for 90 days (also in the audit log), then deleted. The username is recorded exactly as typed – if a password was typed into the username box by mistake, it appears there.</p>
+</section>
+
+<section class="help-topic panel" id="admin" data-title="Admin: account, audit log, reset, about" data-keywords="admin change password account audit log history reset database delete everything about version license licence mit open source third party notices">
+<h2>Admin: account, audit log, reset, about</h2>
+<ul>
+  <li><strong>Change password:</strong> enter the current password and the new one (10+ characters) twice. (Not shown when there is no login.)</li>
+  <li><strong>Audit log:</strong> a history of sign-ins and every add, change, delete, import and export. <em>Newer / Older</em> page through it.</li>
+  <li><strong>Reset database…</strong> deletes all firearms, accessories, ammo, photos, documents and the drop-down lists (your login, settings and the audit log stay). A safety backup is made first unless you tick <em>Skip the safety backup</em>. Type <strong>RESET</strong> and click <strong>Delete everything</strong>.</li>
+  <li><strong>About</strong> shows the FIT version and who created it (DarkShadow-1 &amp; Claude). Versions are MAJOR.MINOR.PATCH: major for big changes, minor for new features, patch for fixes.</li>
+  <li><strong>License:</strong> FIT is free software under the MIT License. The license and the notices for the other software FIT includes are in <code>LICENSE.txt</code> and <code>THIRD_PARTY_LICENSES.txt</code>: {% if MAC %}inside the .dmg and in <code>FIT.app/Contents/Resources</code>{% elif LNX %}inside the AppImage (in its <code>usr/share/doc/fit</code> folder – <code>FIT-….AppImage --appimage-extract</code> shows them) and on the GitHub Releases page{% elif AND %}inside the app and in the repository on GitHub{% elif DESKTOP %}in FIT's install folder (<code>%LOCALAPPDATA%\Programs\FIT</code> or where you installed it){% else %}in the repository on GitHub, and at <code>/srv/fit</code> inside the Docker image{% endif %}.</li>
+</ul>
+</section>
+
+{% if DESKTOP %}
+<section class="help-topic panel" id="desktop" data-title="{{ APP_KIND }} notes" data-keywords="desktop app data folder log update install encrypted database 1.x downgrade arm64 intel x64 processor {{ 'mac keychain preview gatekeeper dmg' if MAC else ('linux appimage keyring gnome kde wallet browser quit tab' if LNX else ('android tablet phone apk samsung galaxy keystore camera print save documents folder uninstall' if AND else 'windows credential manager setup exe arm')) }}">
+<h2>{{ APP_KIND }} notes</h2>
+<ul>
+  <li><strong>This copy:</strong> FIT {{ VERSION }}, {{ APP_KIND }} for {{ ARCH }} processors (Admin → About shows the same).</li>
+  {% if AND %}<li><strong>Your data</strong> is in FIT's private app storage, which no other app can read. <strong>Uninstalling FIT deletes it</strong> (Android does that for every app) – your backups in <code>Documents/FIT Backups</code> stay. Before uninstalling, make sure there is a recent backup and that you have the backup password, or make a Transfer file.</li>
+  {% else %}<li><strong>Your data:</strong> <code>{{ DATA_DIR }}</code> – removing the app doesn't delete it.</li>{% endif %}
+  <li><strong>Updating:</strong> {% if MAC %}download the new .dmg from the Releases page (<code>…-mac-arm64.dmg</code> for Apple Silicon, <code>…-mac-intel.dmg</code> for Intel Macs) and drag FIT to Applications (Replace). After an update macOS may ask again: click <em>Open Anyway</em> and, for the Keychain, <em>Always Allow</em>.{% elif LNX %}download the new <code>FIT-…-linux-x64.AppImage</code> (or <code>-linux-arm64</code>) from the Releases page, make it executable and start it – then delete the old one. FIT updates its menu entry to the new file.{% elif AND %}download the new <code>FIT-…-android.apk</code> from the Releases page on the tablet and open it – Android asks <em>Update</em>. Don't uninstall first.{% else %}download and run the newer installer from the Releases page – <code>FIT-Setup-….exe</code> for ordinary PCs, <code>FIT-Setup-…-arm64.exe</code> for Windows on ARM (Copilot+ PCs, Surface Pro X, Windows in a VM on an Apple Silicon Mac).{% endif %} Your data stays.</li>
+  {% if LNX %}<li><strong>FIT opens in your web browser.</strong> It runs in the background on this computer only – nothing is reachable from your network. Use <strong>Quit</strong> on the menu bar to close it; closing the tab leaves it running. Start FIT again from the menu (or run the AppImage) to open a new tab.</li>
+  <li><strong>Only the tab FIT opened can use it:</strong> FIT opens a one-time link. Other browsers, other users of this computer and other programs get <em>“Open FIT from its menu entry”</em>. If you restart the browser, start FIT from the menu again.</li>{% elif AND %}<li><strong>How the Android app works:</strong> FIT runs entirely on this tablet – no Docker and no other computer. Its own server runs inside the app on <code>127.0.0.1</code> and only FIT's own screen can use it; nothing is reachable from your network or from other apps.</li>
+  <li><strong>Choosing and saving files:</strong> <em>Add photos</em> offers the camera and your gallery (photos taken from FIT go straight into FIT, not into the Gallery). Save, Export to file and Save all datasheets open Android's own Save or folder screen, so you choose where files go (Downloads, Google Drive, an SD card…). Tapping a firearm's document opens it in a viewer app.</li>
+  <li><strong>PDFs and printing:</strong> FIT makes its PDFs with the tablet's own web engine. <strong>Print</strong> opens Android printing – choose a printer, or <em>Save as PDF</em>.</li>
+  <li><strong>Backups</strong> go to <code>Documents/FIT Backups</code> on the tablet (My Files → Internal storage → Documents), so they stay if the app is removed. <em>Choose…</em> in Admin → Backups accepts any folder inside Documents or Download. You can copy them to a computer over USB.</li>
+  <li><strong>Keys:</strong> sealed by the Android Keystore – a key in the tablet's secure hardware that can't be copied out. A copy of FIT's files from the tablet is useless without it.</li>
+  <li><strong>Phones:</strong> on a narrow screen FIT rearranges itself – <strong>☰ Menu</strong> opens the menu, the firearms list shows each firearm as a card, and forms stack in one column. Turn the phone sideways for the full layout.</li>
+  <li><strong>Quit</strong> on the menu bar closes FIT's screen. Otherwise, just switch apps; Android may close FIT in the background and it starts again when you open it.
+    With sign-in on, every new start asks for your password – after Quit, or after Android closed FIT – as in the desktop apps; switching apps and back doesn't.</li>{% elif BROWSER_MODE %}<li><strong>Browser mode:</strong> FIT was started with <code>--browser</code>, so it's open in your web browser. Use <strong>Quit</strong> on the menu bar to close it.</li>{% endif %}
+  {% if AND %}<li><strong>Encrypted database:</strong> the database file is encrypted (SQLCipher, AES-256), and so are photos and documents – see <a href="#encryption">Encryption and security</a>.</li>
+  {% else %}<li><strong>Encrypted database:</strong> from FIT 2.0 the database file is encrypted (see <a href="#encryption">Encryption and security</a>). An older database is encrypted automatically the first time 2.0 starts – it takes a moment and nothing is lost. FIT 1.x can't open an encrypted database, so don't go back to 1.x; if you ever need to, use a Transfer file.</li>{% endif %}
+  <li><strong>Problems:</strong> {% if AND %}the log is <code>fit.log</code> in FIT's private storage; describe what happened and when.{% else %}the log is <code>fit.log</code> in the data folder.{% endif %}</li>
+</ul>
+</section>
+{% else %}
+<section class="help-topic panel" id="docker-upgrade" data-title="Docker notes" data-keywords="docker network vpn internet port forward router home lan wireguard tailscale upgrade 1.x 2.x 3.3.0 postgresql sqlcipher encrypted database fit_db_key fit_backup_password env dockhand portainer compose old backups">
+<h2>Docker notes</h2>
+<ul>
+  <li><strong>Home network or VPN only.</strong> FIT is made to be used on your own network. To use it away from home, connect to your home network with a VPN first (WireGuard, Tailscale, OpenVPN, or your router's or NAS's VPN). <strong>Never forward FIT's ports (8443, 8081) on your router, and don't put FIT behind a public reverse proxy or tunnel.</strong> FIT has a sign-in, lockouts and encryption, but it isn't built or tested to face the whole internet.</li>
+  <li><strong>The database is one encrypted file,</strong> <code>/data/fit.db</code> in the <code>media</code> volume (SQLCipher, AES-256) – the same as the apps. Its key is <code>FIT_DB_KEY</code> in <code>.env</code>; backups are <code>.fit</code> files protected with <code>FIT_BACKUP_PASSWORD</code>; serial numbers, photos and documents are encrypted with <code>FIT_ENCRYPTION_KEY</code>.</li>
+  <li><strong>Keep a copy of <code>.env</code></strong> in your password manager, off the server. Without it the database and backups can't be opened.</li>
+  <li><strong>Updating:</strong> see <a href="#updates">Updates</a>. The database is brought up to date when the container starts.</li>
+  <li><strong>Upgrading from FIT 1.x or 2.x</strong> (the old PostgreSQL database, a <code>fit-db</code> container): FIT 4 can't read that database directly. Upgrade to <strong>FIT 3.3.0</strong> first – it moves everything into the encrypted database by itself – then to FIT 4. INSTALL-DOCKER.md, <em>Upgrading from FIT 1.x or 2.x</em>, has the steps.</li>
+  <li><strong>Old backups</strong> (<code>.tar.gz</code>, <code>.tar.gz.age</code>, from 2.x) need FIT 2.6 to open – see INSTALL-DOCKER.md, <em>Old backups</em>.</li>
+</ul>
+</section>
+{% endif %}
+
+<p class="muted small" id="help-none" hidden>No help topics match your search.</p>
+</div>
+</div>
+{% endblock %}

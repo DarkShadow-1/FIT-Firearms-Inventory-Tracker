@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Transfer{% endblock %}
+{% block content %}
+<div class="pagehead"><div><a class="small" href="/admin">← Admin</a><h1>Transfer between FIT copies</h1>
+  <div class="muted">Move the complete inventory – firearms, lists, ammo, accessories, photos and documents – to another copy of FIT
+  (Docker, Windows or Mac), or keep it as a portable backup.</div></div></div>
+
+<div class="grid g2">
+  <div class="panel exports">
+    <h2>Export</h2>
+    <p class="small">Creates one password-protected <code>.fit</code> file with everything in this copy:</p>
+    <table class="small">{% for key, label in labels %}<tr><td>{{ label }}</td><td class="num">{{ counts.get(key, 0) }}</td></tr>{% endfor %}</table>
+    <p class="small muted">Logins, the audit log, and settings stay with each copy.</p>
+    <div class="field"><label>Password for the file (8+ characters)</label><input type="password" id="xp-pass" autocomplete="new-password"></div>
+    <div class="field"><label>Password again</label><input type="password" id="xp-confirm" autocomplete="new-password"></div>
+    <p class="small" style="color:var(--warn)">Write the password down – the file can’t be opened without it.</p>
+    <div class="toolbar"><button class="primary" data-action="export" data-url="/admin/transfer/export" data-filename="{{ filename }}">Export to file…</button></div>
+    <div class="progress"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Import</h2>
+    <p class="small">Replaces <strong>everything</strong> in this copy with the contents of a <code>.fit</code> file, so it matches the copy the file came from.
+      You’ll see what’s in the file and confirm before anything changes, and a backup of this copy is made first.</p>
+    <form method="post" action="/admin/transfer/import" enctype="multipart/form-data" data-busy>
+      <div class="field"><label>Transfer file (.fit)</label><input type="file" name="file" accept=".fit" required></div>
+      <div class="field"><label>File password</label><input type="password" name="password" autocomplete="off" required></div>
+      <button type="submit">Open file…</button>
+    </form>
+  </div>
+</div>
+
+<div class="panel small muted">
+  <strong>Tip:</strong> pick one copy as your main copy and make changes there. Transfers replace, they don’t merge – if you add different
+  firearms in two copies before transferring, the copy you import into loses its changes.
+</div>
+{% endblock %}

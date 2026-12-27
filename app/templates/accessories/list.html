@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Accessories{% endblock %}
+{% macro loc_select(form_id, sel) -%}
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
+  {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
+{%- endmacro %}
+{% macro fa_select(form_id, sel) -%}
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="firearm_id"><option value="">Not assigned</option>
+  {% for f in firearms %}<option value="{{ f.id }}" data-loc="{{ f.location.name if f.location else '' }}" {{ 'selected' if f.id == sel }}>{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select>
+{%- endmacro %}
+{% macro cat_select(form_id, sel, sid, auto=false) -%}
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="category_id" id="{{ sid }}" data-quickadd="accessory-categories" data-label="Accessory Category"{% if auto %} data-autosubmit title="Saved as soon as you pick"{% endif %}>
+  <option value="">—</option>
+  {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}
+  <option value="__new__">+ Add new…</option></select>
+{%- endmacro %}
+{% macro row_cat(action, sid, sel, blank) -%}
+<form method="post" action="{{ action }}" style="margin:0">
+  <input type="hidden" name="back" value="{{ back_url }}">
+  <select name="category_id" id="{{ sid }}" data-quickadd="accessory-categories" data-label="Accessory Category" data-autosubmit title="Saved as soon as you pick">
+    <option value="">{{ blank }}</option>
+    {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}
+    <option value="__new__">+ Add new…</option>
+  </select>
+</form>
+{%- endmacro %}
+{% block page_class %}page-wide{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Accessories</h1><div class="muted">Magazines, holsters, cases… plus every firearm’s sight/scope and light/laser, shown automatically.</div></div>
+  <a class="btn" href="/lists/accessory-categories">Edit categories</a></div>
+
+<form class="panel inline" method="get" action="/accessories" id="acc-filter">
+  <div class="field"><label for="acc-q">Search</label>
+    <input type="search" name="q" id="acc-q" value="{{ q }}" placeholder="Name, model, serial, notes…" autocomplete="off"
+      style="width:220px" {{ 'autofocus' if q }}></div>
+  <div class="field"><label>Show</label>
+    <select name="show" data-autosubmit>
+      <option value="all" {{ 'selected' if show == 'all' }}>Everything ({{ counts.separate + counts.mounted }})</option>
+      <option value="separate" {{ 'selected' if show == 'separate' }}>Separate accessories ({{ counts.separate }})</option>
+      <option value="mounted" {{ 'selected' if show == 'mounted' }}>Sights &amp; lights on firearms ({{ counts.mounted }})</option>
+    </select></div>
+  <div class="field"><label>Category</label>
+    <select name="category" data-autosubmit>
+      <option value="">All categories</option>
+      {% for c in acc_categories %}<option value="{{ c }}" {{ 'selected' if c|lower == f_category|lower }}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>Firearm</label>
+    <select name="firearm" data-autosubmit style="max-width:300px">
+      <option value="">All firearms</option>
+      <option value="none" {{ 'selected' if f_firearm == 'none' }}>Not assigned to a firearm</option>
+      {% for f in firearms %}<option value="{{ f.id }}" {{ 'selected' if f.id|string == f_firearm }}>{{ f.title }} ({{ f.record_number }})</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>Location</label>
+    <select name="location" data-autosubmit>
+      <option value="">All locations</option>
+      <option value="none" {{ 'selected' if f_location == 'none' }}>No location</option>
+      {% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if l.id|string == f_location }}>{{ l.name }}</option>{% endfor %}
+    </select></div>
+  <noscript><button type="submit">Apply</button></noscript>
+  {% if filtered %}<a class="btn" href="/accessories" style="align-self:flex-end">Clear filters</a>{% endif %}
+  <div class="muted small" style="align-self:flex-end;margin-left:auto">Showing {{ counts.shown }} of {{ counts.separate + counts.mounted }}</div>
+</form>
+
+<div class="panel">
+  <h3>Add accessory</h3>
+  <form method="post" action="/accessories">
+    <div class="fields">
+      <div class="field"><label>Name *</label><input type="text" name="name" required></div>
+      <div class="field"><label for="cat_new">Category</label>{{ cat_select(None, None, 'cat_new') }}</div>
+      <div class="field"><label>Manufacturer</label><input type="text" name="manufacturer"></div>
+      <div class="field"><label>Model</label><input type="text" name="model"></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial_number" autocomplete="off" data-serial-for="#qty_new"></div>
+      <div class="field"><label>Quantity</label><input type="number" name="quantity" id="qty_new" value="1" min="1" max="10000" step="1">
+        <label class="check small"><input type="checkbox" name="separate" id="sep_new"> Add as separate items (one row each)</label>
+        <span class="small muted" data-serial-note hidden>A serial number means one item – tick “separate items” to add several.</span></div>
+      <div class="field"><label>Cost (each)</label><input type="text" inputmode="decimal" name="cost" placeholder="0.00"></div>
+      <div class="field"><label>Location</label>{{ loc_select(None, None) }}</div>
+      <div class="field"><label>Firearm</label>{{ fa_select(None, None) }}</div>
+      <div class="field wide"><label>Notes</label><input type="text" name="notes"></div>
+    </div>
+    <button class="primary" type="submit">Add</button>
+  </form>
+</div>
+
+<div class="panel report exports">
+  <div class="toolbar">
+    <strong style="margin-right:.5rem">Print or save the list as shown:</strong>
+    <span class="muted" style="margin-right:.5rem">{{ filter_label or 'all accessories' }} ({{ counts.shown }} row{{ 's' if counts.shown != 1 }})</span>
+    {% set rq = ('?' ~ report_query) if report_query else '' %}
+    <button data-action="print" data-url="/reports/print/accessories{{ rq }}" data-pdf="/reports/accessories.pdf{{ rq }}"
+      data-filename="{{ acc_fname(f_category or none, filter_label) }}" {{ 'disabled' if not counts.shown }}>🖨 Print</button>
+    <button class="primary" data-action="save" data-url="/reports/accessories.pdf{{ rq }}"
+      data-filename="{{ acc_fname(f_category or none, filter_label) }}" {{ 'disabled' if not counts.shown }}>Save as PDF…</button>
+    <span class="progress"></span>
+  </div>
+</div>
+
+<div class="panel tablewrap" style="padding:0">
+<form id="bulk-form" method="get" action="/bulk/accessories" class="bulkbar">
+  <input type="hidden" name="back" value="{{ back_url }}">
+  <button type="submit" class="small" data-bulk-count disabled>Edit selected</button>
+  <span class="small muted">Tick separate accessories to change their location or category all at once.</span>
+</form>
+{% with pg=pager %}{% include "_pager.html" %}{% endwith %}
+<table data-sortable="accessories">
+  <thead><tr><th class="selcol"><input type="checkbox" data-select-all="accessories" title="Select all separate accessories shown" aria-label="Select all shown"></th><th data-sort>Name</th><th data-sort>Category</th><th data-sort>Manufacturer</th><th data-sort>Model</th><th data-sort>Serial number</th><th data-sort="num">Qty</th><th data-sort="num">Cost</th><th data-sort>Location</th><th data-sort>Firearm</th><th data-sort>Notes</th><th class="row-actions"></th></tr></thead>
+  <tbody>
+  {% for kind, r in rows %}
+  {% if kind == 'a' %}{% set a = r %}
+  <tr id="acc-{{ a.id }}">
+    <td class="selcol"><input type="checkbox" name="ids" value="{{ a.id }}" form="bulk-form" data-select="accessories" aria-label="Select {{ a.name }}"></td>
+    <td><strong>{{ a.name }}</strong></td>
+    <td style="min-width:150px">{{ row_cat('/accessories/' ~ a.id ~ '/category', 'cat-' ~ a.id, a.category_id, '—') }}</td>
+    <td>{{ a.manufacturer or '' }}</td>
+    <td>{{ a.model or '' }}</td>
+    <td>{{ a.serial_number or '' }}</td>
+    <td class="num">{{ a.qty }}</td>
+    <td class="num">{{ a.line_cost|money }}{% if a.qty > 1 and a.cost is not none %}<div class="small muted">{{ a.cost|money }} each</div>{% endif %}</td>
+    <td>{% set loc = a.effective_location %}{{ loc.name if loc }}</td>
+    <td>{% if a.firearm %}<a href="/firearms/{{ a.firearm.id }}">{{ a.firearm.title }} ({{ a.firearm.record_number }})</a>{% else %}<span class="muted">Not assigned</span>{% endif %}</td>
+    <td class="small">{{ a.notes or '' }}</td>
+    <td class="nowrap row-actions"><a class="btn small" href="/accessories/{{ a.id }}/edit?back={{ back_url|urlencode }}">Edit</a>
+      {% if a.qty > 1 %}<a class="btn small" href="/accessories/{{ a.id }}/split?back={{ back_url|urlencode }}" title="Move some of these to a firearm or location">Split</a>{% endif %}
+      <form method="post" action="/accessories/{{ a.id }}/delete" style="display:inline" data-confirm="Delete {{ a.name }}{{ ' (all ' ~ a.qty ~ ')' if a.qty > 1 }}?"><button class="small danger" title="Delete">✕</button></form></td>
+  </tr>
+  {% else %}{% set m = r %}
+  <tr id="m-{{ m.slot }}-{{ m.firearm.id }}">
+    <td class="selcol"></td>
+    <td><strong>{{ m.name }}</strong></td>
+    <td style="min-width:150px">{{ row_cat('/accessories/mounted/' ~ m.firearm.id ~ '/' ~ m.slot, 'mcat-' ~ m.slot ~ '-' ~ m.firearm.id, m.category_id, '—') }}</td>
+    <td>{{ m.manufacturer or '' }}</td>
+    <td>{{ m.model or '' }}</td>
+    <td>{{ m.serial or '' }}</td>
+    <td class="num">1</td>
+    <td class="num">{{ m.cost|money }}</td>
+    <td>{{ m.location.name if m.location }}</td>
+    <td><a href="/firearms/{{ m.firearm.id }}">{{ m.firearm.title }} ({{ m.firearm.record_number }})</a></td>
+    <td class="small">{{ m.detail }}{% if m.detail and m.notes %} · {% endif %}{{ m.notes }}</td>
+    <td class="nowrap row-actions"><a class="btn small" href="/accessories/mounted/{{ m.firearm.id }}/{{ m.slot }}/edit?back={{ back_url|urlencode }}">Edit</a></td>
+  </tr>
+  {% endif %}
+  {% else %}<tr class="nosort"><td colspan="13" class="muted" style="text-align:center;padding:1rem">{{ ('Nothing matches “' ~ q ~ '”' ~ (' with these filters.' if (f_category or f_firearm or f_location or show != 'all') else '.')) if q else ('Nothing matches these filters.' if filtered else 'No accessories yet.') }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="13">{{ item_count }} item{{ 's' if item_count != 1 }} shown. Cost of what’s shown (quantity × cost each): separate accessories {{ totals.separate|money or '$0.00' }} · sights &amp; lights on firearms {{ totals.mounted|money or '$0.00' }} · <strong style="color:var(--ink)">total accessories {{ (totals.separate + totals.mounted)|money or '$0.00' }}</strong>. Anything assigned to a firearm is included in that firearm’s total cost.</td></tr></tfoot>
+</table>
+{% with pg=pager %}{% include "_pager.html" %}{% endwith %}
+</div>
+<p class="small muted">Listed A–Z by name; click a column heading to sort by it instead (click again to reverse). Picking a
+  <strong>Category</strong> saves straight away. <strong>Edit</strong> opens an edit page for the rest. <strong>Split</strong>
+  moves some of a quantity to a firearm or another location. A firearm's sight/scope and light/laser can also be
+  changed on the firearm's own form.</p>
+{% include "_quickadd.html" %}
+{% endblock %}

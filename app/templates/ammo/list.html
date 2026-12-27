@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Ammo{% endblock %}
+{% macro cal_select(form_id, sel) -%}
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="caliber_id"><option value="">—</option>
+  {% for c in calibers %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
+{%- endmacro %}
+{% macro loc_select(form_id, sel) -%}
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="location_id"><option value="">—</option>
+  {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
+{%- endmacro %}
+{% block content %}
+<div class="pagehead"><div><h1>Ammo</h1><div class="muted">Simple stock counts by caliber.</div></div></div>
+
+<div class="panel">
+  <h3>Add ammo</h3>
+  <form method="post" action="/ammo">
+    <div class="fields">
+      <div class="field"><label>Caliber / Gauge</label>{{ cal_select(None, None) }}</div>
+      <div class="field"><label>Brand</label><input type="text" name="brand"></div>
+      <div class="field"><label>Load (grain / type)</label><input type="text" name="load" placeholder="e.g. 124gr FMJ"></div>
+      <div class="field"><label>Quantity (rounds)</label><input type="number" name="quantity" min="0" value="0"></div>
+      <div class="field"><label>Location</label>{{ loc_select(None, None) }}</div>
+      <div class="field"><label>Notes</label><input type="text" name="notes"></div>
+    </div>
+    <button class="primary" type="submit">Add</button>
+  </form>
+</div>
+
+{% if totals %}
+<div class="grid g4">{% for name, n in totals.items() %}<div class="panel stat"><div class="n">{{ "{:,}".format(n) }}</div><div class="l">{{ name }}</div></div>{% endfor %}</div>
+{% endif %}
+
+<div class="panel tablewrap" style="padding:0">
+<table>
+  <thead><tr><th>Caliber</th><th>Brand</th><th>Load</th><th>Qty</th><th>Location</th><th>Notes</th><th></th><th>Quick adjust</th></tr></thead>
+  <tbody>
+  {% for a in items %}
+  <tr id="ammo-{{ a.id }}">
+    <td>{{ cal_select('a' ~ a.id, a.caliber_id) }}</td>
+    <td><input form="a{{ a.id }}" type="text" name="brand" value="{{ a.brand or '' }}"></td>
+    <td><input form="a{{ a.id }}" type="text" name="load" value="{{ a.load or '' }}"></td>
+    <td style="width:90px"><input form="a{{ a.id }}" type="number" name="quantity" min="0" value="{{ a.quantity }}"></td>
+    <td>{{ loc_select('a' ~ a.id, a.location_id) }}</td>
+    <td><input form="a{{ a.id }}" type="text" name="notes" value="{{ a.notes or '' }}"></td>
+    <td class="nowrap"><form id="a{{ a.id }}" method="post" action="/ammo/{{ a.id }}" style="display:inline"><button class="small">Save</button></form>
+      <form method="post" action="/ammo/{{ a.id }}/delete" style="display:inline" data-confirm="Delete this ammo entry?"><button class="small danger">✕</button></form></td>
+    <td><form method="post" action="/ammo/{{ a.id }}" class="inline" style="gap:.25rem;flex-wrap:nowrap">
+      <input type="number" name="adjust" placeholder="±" style="width:80px" title="Use a negative number to subtract">
+      <button class="small">Apply</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="8" class="muted" style="text-align:center;padding:1rem">No ammo recorded yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

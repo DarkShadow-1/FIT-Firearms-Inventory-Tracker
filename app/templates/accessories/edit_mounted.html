@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ kind }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Edit {{ kind }}</h1>
+  <div class="muted">On <a href="/firearms/{{ f.id }}">{{ f.title }} ({{ f.record_number }})</a></div></div>
+  <div class="toolbar"><a class="btn" href="/accessories/mounted/{{ f.id }}/{{ slot }}/to-storage?back={{ back_url|urlencode }}" title="Take it off the firearm and keep it as an accessory">Move to storage…</a>
+  <a class="btn" href="{{ back_url }}">Cancel</a></div></div>
+<div class="panel">
+  <form method="post" action="/accessories/mounted/{{ f.id }}/{{ slot }}/edit">
+    <input type="hidden" name="back" value="{{ back_url }}">
+    <div class="fields">
+      <div class="field"><label>Name</label><input type="text" name="name" value="{{ name }}" placeholder="{{ kind }}" autofocus>
+        <span class="small muted">Leave blank to show “{{ kind }}”.</span></div>
+      <div class="field"><label for="cat_edit">Category</label>
+        <select name="category_id" id="cat_edit" data-quickadd="accessory-categories" data-label="Accessory Category">
+          <option value="">—</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if c.id == category_id }}>{{ c.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option></select></div>
+      {% if slot == 'optic' %}
+      <div class="field"><label for="sight_type_id">Type of sights</label>
+        <select name="sight_type_id" id="sight_type_id" data-quickadd="sight-types" data-label="Type of sights">
+          <option value="">—</option>
+          {% for o in sight_types %}<option value="{{ o.id }}" {{ 'selected' if o.id == f.sight_type_id }}>{{ o.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option></select></div>
+      {% endif %}
+      <div class="field"><label for="{{ slot }}_mfr">Manufacturer</label>
+        <select id="{{ slot }}_mfr" data-quickadd="{{ mfr_slug }}" data-label="{{ kind }} Manufacturer">
+          <option value="">—</option>
+          {% for o in mfrs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option></select></div>
+      <div class="field"><label for="model_id">Model</label>
+        <select name="model_id" id="model_id" data-quickadd="{{ slug }}" data-label="{{ kind }} Model" data-parent="#{{ slot }}_mfr">
+          <option value="">—</option>
+          {% for o in models %}<option value="{{ o.id }}" {{ 'selected' if o.id == model_id }} data-mfr="{{ o.parent_id }}">{{ o.name }}{% if not o.active %} (inactive){% endif %}</option>{% endfor %}
+          <option value="__new__">+ Add new…</option></select></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial" value="{{ serial or '' }}" autocomplete="off"></div>
+      <div class="field"><label>Cost</label><input type="text" inputmode="decimal" name="cost" value="{{ cost if cost is not none else '' }}" placeholder="0.00"></div>
+      <div class="field"><label>Location</label>
+        <select name="location_id"><option value="">Same as the firearm ({{ f.location.name if f.location else 'none' }})</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == location_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Firearm</label><input type="text" value="{{ f.title }} ({{ f.record_number }})" disabled>
+        <span class="small muted">It's part of this firearm's record, so it stays with this firearm.</span></div>
+      <div class="field wide"><label>Notes</label><input type="text" name="notes" value="{{ notes }}"></div>
+    </div>
+    <div class="toolbar"><button class="primary" type="submit">Save changes</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+{% include "accessories/_history.html" %}
+{% include "_quickadd.html" %}
+{% endblock %}

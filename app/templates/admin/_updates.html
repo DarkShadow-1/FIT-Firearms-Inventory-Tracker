@@ -1,0 +1,49 @@
+<div class="panel" id="updates">
+  <h2>Updates</h2>
+  {% set u = updates %}
+  {% if u.available %}
+  <div class="flash small update-note"><strong>FIT {{ u.latest }} is available.</strong> You have {{ u.current }}.{% if u.published %} Released {{ u.published }}.{% endif %}</div>
+  {% if desktop %}
+    {% if u.download and u.can_install %}
+    <div class="inline" style="gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.5rem">
+      <form method="post" action="/admin/updates/install" style="margin:0" data-confirm="Install FIT {{ u.latest }} now? FIT makes a backup, downloads the update ({{ (u.download_size / 1048576)|round(1) }} MB), then closes to install it{{ ' and opens again' if EDITION != 'android' }}. Save anything you're working on first.">
+        <button type="submit" class="primary">Install FIT {{ u.latest }} now</button></form>
+      <a class="btn" href="{{ u.download }}" data-external target="_blank" rel="noopener">Download only</a>
+      <span class="small muted">{{ u.download_name }}{% if u.download_size %} · {{ (u.download_size / 1048576)|round(1) }} MB{% endif %}</span>
+    </div>
+    <p class="small"><strong>Install now</strong> makes a backup, downloads the update, checks it against the fingerprint GitHub publishes, then {% if EDITION == 'windows' %}runs the installer and opens FIT again{% elif EDITION == 'mac' %}replaces FIT in Applications and opens it again (macOS asks about the Keychain once more – click <em>Always Allow</em>){% elif EDITION == 'linux' %}starts the new AppImage and removes the old one{% else %}opens Android's install screen – tap <em>Update</em>{% endif %}. Your data, keys and settings stay as they are.</p>
+    {% elif u.download %}
+    <p><a class="btn primary" href="{{ u.download }}" data-external target="_blank" rel="noopener">Download FIT {{ u.latest }} for {{ OS_NAME }}</a>
+       <span class="small muted">{{ u.download_name }}{% if u.download_size %} · {{ (u.download_size / 1048576)|round(1) }} MB{% endif %}</span></p>
+    <p class="small">{% if EDITION == 'windows' %}When it has downloaded, run it: it closes FIT and installs the new version over the old one.
+      {% elif EDITION == 'mac' %}When it has downloaded, quit FIT, open the .dmg and drag FIT into Applications, replacing the old one.
+      {% elif EDITION == 'linux' %}When it has downloaded, quit FIT, replace your old AppImage with the new one and make it executable (Properties → Allow executing, or <code>chmod +x</code>).
+      {% elif EDITION == 'android' %}When it has downloaded, tap the file (or open it from Downloads) and choose <em>Update</em>.
+      {% endif %} Your data, keys and settings stay as they are. Making a backup first is still a good idea.</p>
+    {% else %}
+    <p><a class="btn" href="{{ u.url }}" data-external target="_blank" rel="noopener">Open the release page</a></p>
+    {% endif %}
+  {% else %}
+    <p class="small">To update: <strong>installer setups</strong> – <code>cd /opt/fit &amp;&amp; bash install.sh</code>.
+      <strong>Dockhand / Portainer</strong> – with <code>FIT_VERSION=latest</code> (or <code>{{ u.latest }}</code>) in the stack's .env, pull the image and redeploy. Your data, keys and settings stay as they are; make a backup first. See INSTALL-DOCKER.md, <em>Updating</em>.</p>
+    <p><a class="btn" href="{{ u.url }}" data-external target="_blank" rel="noopener">Open the release page</a></p>
+  {% endif %}
+  {% if u.notes_html %}<details class="release-notes" open><summary>What's new in {{ u.latest }}</summary><div class="notes">{{ u.notes_html|safe }}</div></details>{% endif %}
+  {% elif u.enabled and u.latest %}
+  <p>You have the latest version (FIT {{ u.current }}).</p>
+  {% elif u.enabled %}
+  <p class="muted">Not checked yet.</p>
+  {% else %}
+  <p class="muted">The update check is off.</p>
+  {% endif %}
+  {% if u.error %}<div class="flash warn small">Last check failed: {{ u.error }}</div>{% endif %}
+  {% if u.checked %}<p class="small muted">Last checked {{ u.checked }}.</p>{% endif %}
+  <div class="inline" style="gap:.5rem;align-items:center;flex-wrap:wrap">
+    <form method="post" action="/admin/updates/check"><button type="submit">Check now</button></form>
+    <form method="post" action="/admin/settings/updates" class="inline">
+      <label class="check"><input type="checkbox" name="update_check" {{ 'checked' if u.enabled }}> Check for new versions once a day</label>
+      <button type="submit">Save</button>
+    </form>
+  </div>
+  <p class="small muted">The check asks GitHub (<a href="{{ u.releases_page }}" data-external target="_blank" rel="noopener">FIT's release page</a>) which version is newest. Nothing about your inventory is sent. FIT never installs anything by itself.</p>
+</div>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Search{% if q %}: {{ q }}{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Search</h1>
+  {% if q %}<div class="muted">{{ total }} result{{ 's' if total != 1 }} for “{{ q }}”</div>{% endif %}</div></div>
+<form class="panel inline" method="get" action="/search">
+  <div class="field" style="flex:1"><label for="sq">Search everything</label>
+    <input type="search" id="sq" name="q" value="{{ q }}" autofocus
+      placeholder="Make, model, serial number, caliber, notes, company, accessory…"></div>
+  <button class="primary" type="submit">Search</button>
+</form>
+{% if not q %}
+<p class="muted">Searches firearms (including sold ones), sights/scopes and lights/lasers, accessories, ammo, work performed and
+  document names. Type several words to narrow it down – every word must match. Serial numbers match with or without spaces and dashes.</p>
+{% elif not total %}
+<div class="panel"><p class="muted" style="margin:0">Nothing matches “{{ q }}”.</p></div>
+{% else %}
+{% for group, hits in groups.items() if hits %}
+<div class="panel search-group">
+  <h2>{{ group }} <span class="badge grey">{{ hits|length }}</span></h2>
+  <ul class="search-hits">
+  {% for h in hits %}
+    <li>
+      {% if group == 'Firearms' %}<a class="listthumb" href="{{ h.url }}">{% if h.photo %}<img src="/media/{{ h.photo }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">📷</span>{% endif %}</a>{% endif %}
+      <div>
+        <a href="{{ h.url }}"><strong>{{ h.title }}</strong></a>{% if h.badge %} <span class="badge grey">{{ h.badge }}</span>{% endif %}
+        {% if h.subtitle %}<div class="small muted">{{ h.subtitle }}</div>{% endif %}
+        {% if h.fields %}<div class="small hitfields">{% for label, val in h.fields[:4] %}<span><span class="muted">{{ label }}:</span> {{ val }}</span>{% endfor %}</div>{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

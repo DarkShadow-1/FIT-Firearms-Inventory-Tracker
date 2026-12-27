@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Move {{ kind }} to storage{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Move to storage</h1>
+  <div class="muted">{{ name }} on <a href="/firearms/{{ f.id }}">{{ f.title }} ({{ f.record_number }})</a></div></div>
+  <a class="btn" href="{{ back_url }}">Cancel</a></div>
+<div class="panel">
+  <p>Takes this {{ kind|lower }} off the firearm and keeps it as an accessory, with its manufacturer, model, serial number,
+    cost, category, notes and history. The firearm will have no {{ kind|lower }} until you install one.</p>
+  <form method="post" action="/accessories/mounted/{{ f.id }}/{{ slot }}/to-storage">
+    <div class="fields">
+      <div class="field"><label>Store it at</label>
+        <select name="location_id"><option value="">— (no location)</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if f.location_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="toolbar"><button class="primary" type="submit">Move to storage</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

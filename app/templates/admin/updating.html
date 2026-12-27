@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Updating FIT{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Updating to FIT {{ st.version or u.latest }}</h1>
+  <div class="muted">You have {{ u.current }}. Don't close FIT while it downloads.</div></div></div>
+<div class="panel" id="update-progress" data-url="/admin/updates/progress">
+  <p id="update-msg"><strong>{{ st.message or 'Starting…' }}</strong></p>
+  <progress id="update-bar" max="100" value="0" style="width:100%;height:1.2rem"></progress>
+  <p class="small muted" id="update-bytes"></p>
+  <ol class="small">
+    <li>A backup of everything is made first.</li>
+    <li>{{ u.download_name or 'The update' }} is downloaded from FIT's Releases page on GitHub and checked against GitHub's SHA-256 fingerprint.</li>
+    <li>{% if EDITION == 'windows' %}The installer runs by itself (a small progress window), then FIT opens again.
+      {% elif EDITION == 'mac' %}FIT closes, replaces itself in Applications and opens again. macOS then asks once more about the Keychain – click <em>Always Allow</em>.
+      {% elif EDITION == 'linux' %}FIT closes, starts the new AppImage (in the same folder) and removes the old one. A new browser tab opens.
+      {% elif EDITION == 'android' %}Android's install screen opens – tap <em>Update</em>. The first time, Android asks you to allow FIT to install apps: allow it, go back and tap Update. FIT closes while it updates; open it again from its icon.{% endif %}</li>
+  </ol>
+  <p class="small muted">Your data, keys and settings stay as they are.</p>
+  <div id="update-error" class="flash error small" hidden></div>
+  <p><a class="btn" href="/admin#updates" id="update-back" hidden>Back to Admin</a></p>
+</div>
+{% endblock %}

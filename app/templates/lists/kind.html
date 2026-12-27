@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ k.label }}{% endblock %}
+{% set has_parent = parent_name is not none %}
+{% block content %}
+<div class="pagehead">
+  <div><a href="/lists" class="small">← All lists</a><h1>{{ k.label }}</h1>
+    <div class="muted">{{ items|length }} entries. Inactive entries stay on existing records but are hidden from drop-downs.</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="panel">
+    <h3>Add an entry</h3>
+    <form method="post" action="/lists/{{ k.slug }}/add" class="inline">
+      {% if has_parent %}<div class="field"><label>{{ parent_label }}</label><select name="parent_id" required>
+        <option value="">—</option>{% for m in parents %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field" style="flex:1"><label>Name</label><input type="text" name="name" required></div>
+      {% if extra_attr %}<div class="field" style="flex:2"><label>{{ extra_label }}</label><input type="text" name="{{ extra_attr }}"></div>{% endif %}
+      <button class="primary" type="submit">Add</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h3>Merge two entries</h3>
+    <p class="small muted">Fixes duplicates and typos: every record using the first entry is switched to the second, then the first is removed.</p>
+    <form method="post" action="/lists/{{ k.slug }}/merge" class="inline" data-confirm="Merge these entries? This cannot be undone.">
+      <div class="field" style="flex:1"><label>Merge this…</label><select name="source_id" required><option value="">—</option>
+        {% for i in items %}<option value="{{ i.id }}">{% if has_parent %}{{ parent_name(i) }} – {% endif %}{{ i.name }} ({{ usage.get(i.id, 0) }})</option>{% endfor %}</select></div>
+      <div class="field" style="flex:1"><label>…into this</label><select name="target_id" required><option value="">—</option>
+        {% for i in items %}<option value="{{ i.id }}">{% if has_parent %}{{ parent_name(i) }} – {% endif %}{{ i.name }}</option>{% endfor %}</select></div>
+      <button type="submit">Merge</button>
+    </form>
+  </div>
+</div>
+
+<div class="panel tablewrap" style="padding:0">
+<table>
+  <thead><tr>{% if has_parent %}<th>Manufacturer</th>{% endif %}<th>Name</th>{% if extra_attr %}<th>{{ extra_label }}</th>{% endif %}<th>Order</th><th>Active</th><th class="num">Used by</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+  <tr id="item-{{ i.id }}" class="{{ '' if i.active else 'sold' }}">
+    {% if has_parent %}<td>{{ parent_name(i) }}</td>{% endif %}
+    <td><input form="f{{ i.id }}" type="text" name="name" value="{{ i.name }}" required></td>
+    {% if extra_attr %}<td><input form="f{{ i.id }}" type="text" name="{{ extra_attr }}" value="{{ i[extra_attr] or '' }}"></td>{% endif %}
+    <td style="width:80px"><input form="f{{ i.id }}" type="number" name="sort_order" value="{{ i.sort_order or 0 }}" title="Lower numbers first; 0 = alphabetical"></td>
+    <td style="width:60px;text-align:center"><input form="f{{ i.id }}" type="checkbox" name="active" {{ 'checked' if i.active }}></td>
+    <td class="num">{{ usage.get(i.id, 0) }}</td>
+    <td class="nowrap"><form id="f{{ i.id }}" method="post" action="/lists/{{ k.slug }}/{{ i.id }}" style="display:inline"><button class="small" type="submit">Save</button></form>
+    {% if not usage.get(i.id) %}<form method="post" action="/lists/{{ k.slug }}/{{ i.id }}/delete" style="display:inline" data-confirm="Delete “{{ i.name }}”?"><button class="small danger" type="submit">Delete</button></form>{% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted" style="text-align:center;padding:1rem">No entries yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

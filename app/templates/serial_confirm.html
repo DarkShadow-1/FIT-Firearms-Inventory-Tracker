@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Serial number already used{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px">
+  <h1>Serial number already used</h1>
+  <p>{{ 'This serial number is' if pairs|length == 1 else 'These serial numbers are' }} already recorded in FIT:</p>
+  <table>
+    <thead><tr><th>You entered</th><th>Already on</th></tr></thead>
+    <tbody>{% for new, old in pairs %}
+      <tr><td><strong>{{ new.serial }}</strong><div class="small muted">{{ new.kind }}{% if new.manufacturer %} · {{ new.manufacturer }}{% endif %}</div></td>
+        <td><a href="{{ old.url }}" target="_blank">{{ old.owner }}</a><div class="small muted">{{ old.kind }}: {{ old.serial }}{% if old.manufacturer %} · {{ old.manufacturer }}{% endif %}</div></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="small muted" style="margin-top:.75rem">Serials are compared ignoring capital letters, spaces and dashes, and only when the manufacturers are
+     the same (or one isn’t known) – different makers can use the same number.</p>
+  {% if had_files %}<div class="flash warn small">The photos or files you chose weren’t uploaded yet. After saving, add them on the firearm’s page.</div>{% endif %}
+  <form method="post" action="{{ action }}">
+    {% for k, v in fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="confirm_duplicates" value="1">
+    <div class="toolbar">
+      <button class="primary" type="submit">Save anyway</button>
+      <a class="btn" href="#" data-history-back>Go back and change it</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

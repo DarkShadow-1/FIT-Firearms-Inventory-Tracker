@@ -1,0 +1,71 @@
+/* FIT Instructions Guide – print styles (WeasyPrint). Built by docs/guide/build.py */
+@page {
+  size: Letter;
+  margin: 0.8in 0.8in 0.85in;
+  @top-left { content: "FIT Instructions Guide"; font: 8.5pt "DejaVu Sans", sans-serif; color: #6b7a68; }
+  @top-right { content: string(chapter); font: 8.5pt "DejaVu Sans", sans-serif; color: #6b7a68; }
+  @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "DejaVu Sans", sans-serif; color: #6b7a68; }
+}
+@page cover { margin: 0; @top-left { content: none; } @top-right { content: none; } @bottom-center { content: none; } }
+@page front { @top-right { content: none; } }
+
+html { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d211c; }
+body { margin: 0; }
+h1, h2, h3, h4 { color: #3d6339; line-height: 1.2; page-break-after: avoid; break-after: avoid; }
+h1 { font-size: 21pt; margin: 0 0 12pt; padding-bottom: 5pt; border-bottom: 2pt solid #5b8c56;
+     string-set: chapter content(); page-break-before: always; break-before: page; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; }
+h3 { font-size: 11.5pt; margin: 13pt 0 4pt; color: #2f4d2c; }
+p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+li { margin: 0 0 3pt; }
+li > ul, li > ol { margin-top: 3pt; }
+a { color: #2f5f8f; text-decoration: none; }
+code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f1f5ef; padding: 0 2pt;
+       border-radius: 2pt; }
+pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.2pt; background: #f3f7f1; border: 1pt solid #cfdccb;
+      border-radius: 4pt; padding: 6pt 8pt; white-space: pre; margin: 4pt 0 9pt; page-break-inside: avoid; }
+pre code { background: none; padding: 0; font-size: 8.2pt; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 9.3pt; page-break-inside: auto; }
+th, td { border: 0.6pt solid #cfd6cc; padding: 3.5pt 5pt; vertical-align: top; text-align: left; }
+th { background: #eef3ec; font-weight: bold; }
+tr { page-break-inside: avoid; }
+table.kv td:first-child { width: 30%; font-weight: bold; background: #f7f9f6; }
+.note, .warn, .tip { padding: 6pt 9pt; margin: 7pt 0 10pt; border-radius: 3pt; page-break-inside: avoid; }
+.note { background: #eef5ec; border-left: 3.5pt solid #5b8c56; }
+.tip { background: #eef3f8; border-left: 3.5pt solid #4a78a8; }
+.warn { background: #fff7e3; border-left: 3.5pt solid #d39e00; }
+.note p:last-child, .warn p:last-child, .tip p:last-child { margin-bottom: 0; }
+.ed { display: inline-block; font-size: 7.5pt; font-weight: bold; color: #fff; background: #5b8c56; border-radius: 2pt;
+      padding: 0 3pt; margin-right: 2pt; vertical-align: 1pt; }
+.small { font-size: 9pt; }
+.muted { color: #5d665f; }
+.keep { page-break-inside: avoid; }
+
+/* cover */
+.cover { page: cover; height: 11in; position: relative; background: #f4f7f2; }
+.cover .band { background: #3d6339; color: #fff; padding: 2.1in 0.9in 0.55in; }
+.cover .band .k { font-size: 11pt; letter-spacing: 2pt; text-transform: uppercase; opacity: .85; }
+.cover .band .t { font-size: 34pt; font-weight: bold; margin: 8pt 0 6pt; line-height: 1.1; }
+.cover .band .s { font-size: 14pt; opacity: .95; }
+.cover .body { padding: 0.5in 0.9in; font-size: 11pt; }
+.cover .body p { margin-bottom: 8pt; }
+.cover .eds { margin-top: 14pt; }
+.cover .eds span { display: inline-block; border: 1pt solid #5b8c56; color: #3d6339; border-radius: 10pt; padding: 2pt 9pt;
+                   margin: 0 4pt 6pt 0; font-size: 10pt; }
+.cover .foot { position: absolute; bottom: 0.6in; left: 0.9in; right: 0.9in; font-size: 9pt; color: #5d665f; }
+
+/* contents */
+.toc { page: front; }
+.toc h1 { page-break-before: auto; break-before: auto; string-set: chapter ""; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 0; }
+.toc li.ch { margin-top: 6pt; font-weight: bold; }
+.toc li.sec { padding-left: 16pt; font-size: 9.8pt; }
+.toc a { color: #1d211c; display: block; }
+.toc a::after { content: leader(dotted) " " target-counter(attr(href url), page); }
+.toc li.ch a::after { font-weight: bold; }
+
+/* glossary */
+dl.gloss dt { font-weight: bold; color: #2f4d2c; margin-top: 6pt; page-break-after: avoid; }
+dl.gloss dd { margin: 1pt 0 4pt 14pt; }

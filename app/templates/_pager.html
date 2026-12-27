@@ -1,0 +1,14 @@
+{# Prev / Next for long lists (app/paging.py). Use: {% with pg=pager %}{% include "_pager.html" %}{% endwith %} #}
+{% if pg and pg.active %}
+<nav class="pager small" aria-label="Pages">
+  {% if pg.per %}
+  <span class="muted">{{ pg.first }}–{{ pg.last }} of {{ '{:,}'.format(pg.total) }}</span>
+  {% if pg.prev %}<a class="btn small" href="{{ pg.prev }}" rel="prev">◀ Prev</a>{% endif %}
+  {% for l in pg.links %}{% if l is none %}<span class="muted">…</span>{% elif l[0] == pg.page %}<span class="btn small current" aria-current="page">{{ l[0] }}</span>{% else %}<a class="btn small" href="{{ l[1] }}">{{ l[0] }}</a>{% endif %}{% endfor %}
+  {% if pg.next %}<a class="btn small" href="{{ pg.next }}" rel="next">Next ▶</a>{% endif %}
+  <a class="btn small" href="{{ pg.all }}" title="Every row on one page (slower with a big collection; column sorting then covers everything)">Show all</a>
+  {% else %}
+  <span class="muted">All {{ '{:,}'.format(pg.total) }} shown.</span> <a class="btn small" href="{{ pg.paged_url }}">Show {{ 100 }} per page</a>
+  {% endif %}
+</nav>
+{% endif %}

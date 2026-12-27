@@ -1,0 +1,181 @@
+import io
+import zipfile
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from sqlalchemy.orm import Session
+
+from ..audit import log_event
+from ..db import get_db
+from ..models import Firearm
+from ..services import export, inventory, pdf
+from ..web import render
+
+router = APIRouter()
+
+REPORTS = [
+    # (number, title, description, kind, no_price)
+    (1, "All Individual PDF Datasheets",
+     "Every firearm on its own Datasheet. Print one per page, or save one PDF file per firearm "
+     "into a folder you choose.", "individual", False),
+    (2, "All Individual PDF Datasheets w/No Price",
+     "Same as report 1 using the Datasheet_NP layout (no prices).", "individual", True),
+    (3, "Complete Inventory PDF Datasheet",
+     "One PDF file containing every firearm's Datasheet, one per page.", "complete", False),
+    (4, "Complete Inventory PDF Datasheet w/No Price",
+     "One PDF file containing every firearm's Datasheet_NP, one per page.", "complete", True),
+    (5, "Single Individual Datasheet",
+     "Pick a firearm by Manufacturer & Model.", "single", False),
+    (6, "Single Individual Datasheet w/No Price",
+     "Pick a firearm by Manufacturer & Model (no prices).", "single", True),
+    (7, "Firearms Inventory Summary",
+     "Sum_List: Rec Num, Firearm, Caliber, Sight, and Price, with a grand total.", "summary", False),
+    (8, "Accessories List",
+     "All accessories – separate ones and each firearm's sight/scope and light/laser – grouped by "
+     "category with subtotals, or just one category.", "accessories", False),
+]
+
+
+def _pdf(data: bytes, filename: str, download: bool) -> Response:
+    disp = "attachment" if download else "inline"
+    return Response(data, media_type="application/pdf", headers={
+        "Content-Disposition": f"{disp}; filename*=UTF-8''{quote(filename)}",
+        "Cache-Control": "no-store"})
+
+
+@router.get("/reports")
+def reports_page(request: Request, db: Session = Depends(get_db)):
+    active = inventory.for_reports(db)
+    choices = sorted(active, key=inventory.sort_key_inventory)
+    return render(request, "reports/index.html", {"reports": REPORTS, "choices": choices,
+                                                   "count": len(active),
+                                                   "fname": pdf.datasheet_filename,
+                                                   "acc_categories": inventory.accessory_report_categories(db),
+                                                   "acc_fname": pdf.accessories_filename})
+
+
+@router.get("/reports/datasheet/{fid}.pdf")
+def single_datasheet(fid: int, np: int = 0, dl: int = 0, db: Session = Depends(get_db)):
+    f = db.get(Firearm, fid)
+    if not f:
+        raise HTTPException(404)
+    return _pdf(pdf.datasheets([f], bool(np)), pdf.datasheet_filename(f, bool(np)), bool(dl))
+
+
+@router.get("/reports/complete.pdf")
+def complete(np: int = 0, dl: int = 0, db: Session = Depends(get_db)):
+    items = inventory.for_reports(db)
+    name = "Firearms Inventory - All" + (" - NP" if np else "") + ".pdf"
+    data = pdf.datasheets(items, bool(np))
+    log_event(db, "export", f"{name} ({len(items)} firearms)")
+    db.commit()
+    return _pdf(data, name, bool(dl))
+
+
+@router.get("/reports/individual.json")
+def individual_list(np: int = 0, db: Session = Depends(get_db)):
+    items = inventory.for_reports(db)
+    names = pdf.unique_filenames(items, bool(np))
+    log_event(db, "export", f"Individual datasheets{' (no price)' if np else ''} "
+                            f"({len(items)} files)")
+    db.commit()
+    return JSONResponse([{"url": f"/reports/datasheet/{f.id}.pdf?np={np}&dl=1", "filename": n}
+                         for f, n in zip(items, names)])
+
+
+@router.get("/reports/individual.zip")
+def individual_zip(np: int = 0, db: Session = Depends(get_db)):
+    items = inventory.for_reports(db)
+    names = pdf.unique_filenames(items, bool(np))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f, n in zip(items, names):
+            z.writestr(n, pdf.datasheets([f], bool(np)))
+    zipname = "Firearms Datasheets" + (" - NP" if np else "") + ".zip"
+    log_event(db, "export", f"{zipname} ({len(items)} files)")
+    db.commit()
+    return Response(buf.getvalue(), media_type="application/zip", headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(zipname)}"})
+
+
+@router.get("/reports/summary.pdf")
+def summary(dl: int = 0, db: Session = Depends(get_db)):
+    items = inventory.for_reports(db)
+    return _pdf(pdf.summary_list(items), "Firearms Inventory Summary.pdf", bool(dl))
+
+
+# ---- print pages: same layouts as HTML, printed with the browser's dialog -----
+def _html(body: str) -> HTMLResponse:
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/reports/print/datasheet/{fid}")
+def print_single(fid: int, np: int = 0, db: Session = Depends(get_db)):
+    f = db.get(Firearm, fid)
+    if not f:
+        raise HTTPException(404)
+    return _html(pdf.datasheets_html([f], bool(np)))
+
+
+@router.get("/reports/print/complete")
+def print_complete(np: int = 0, db: Session = Depends(get_db)):
+    items = inventory.for_reports(db)
+    log_event(db, "print", f"Printed all datasheets{' (no price)' if np else ''} "
+                           f"({len(items)} firearms)")
+    db.commit()
+    return _html(pdf.datasheets_html(items, bool(np)))
+
+
+@router.get("/reports/print/summary")
+def print_summary(db: Session = Depends(get_db)):
+    return _html(pdf.summary_html(inventory.for_reports(db)))
+
+
+def _acc_category(category: str):
+    return None if not category or category == "__all__" else category
+
+
+def _acc_rows(db, category, show, firearm, location, q):
+    """Report rows + label. The Accessories page passes its filters (Search, Show, Category, Firearm,
+    Location), so what's printed or saved is what's on screen; the Reports page passes a category."""
+    cat = _acc_category(category)
+    label = inventory.accessories_filter_label(db, show, "", firearm, location, q)
+    if label and cat:
+        label = f"{cat} · {label}"
+    rows = inventory.accessories_report(db, cat, show=show or "all", firearm=firearm, location=location, q=q)
+    return rows, cat, label
+
+
+@router.get("/reports/accessories.pdf")
+def accessories_pdf(category: str = "", show: str = "all", firearm: str = "", location: str = "", q: str = "",
+                    dl: int = 0, db: Session = Depends(get_db)):
+    rows, cat, label = _acc_rows(db, category, show, firearm, location, q)
+    return _pdf(pdf.accessories_list(rows, cat, label), pdf.accessories_filename(cat, label), bool(dl))
+
+
+@router.get("/reports/print/accessories")
+def accessories_print(category: str = "", show: str = "all", firearm: str = "", location: str = "", q: str = "",
+                      db: Session = Depends(get_db)):
+    rows, cat, label = _acc_rows(db, category, show, firearm, location, q)
+    return _html(pdf.accessories_html(rows, cat, label))
+
+
+# ---- data exports (include sold firearms) -----------------------------------
+@router.get("/export/firearms.csv")
+def export_csv(db: Session = Depends(get_db)):
+    data = export.firearms_csv(db)
+    log_event(db, "export", "Firearms CSV export")
+    db.commit()
+    return Response(data, media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": "attachment; filename=FIT-firearms.csv"})
+
+
+@router.get("/export/fit-export.xlsx")
+def export_xlsx(db: Session = Depends(get_db)):
+    data = export.workbook(db)
+    log_event(db, "export", "Excel export")
+    db.commit()
+    return Response(data, media_type=(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        headers={"Content-Disposition": "attachment; filename=FIT-export.xlsx"})

@@ -1,0 +1,16 @@
+{# args: name, slug, label, items, selected, required #}
+{%- set extra = {'sellers': ('city_state', 'City / State'), 'thread-sizes': ('description', 'Common Calibers / Platforms')}.get(slug) -%}
+{%- set parent = {'optic-models': '#optic_mfr', 'light-models': '#light_mfr'}.get(slug) -%}
+<select name="{{ name }}" id="{{ name }}" data-quickadd="{{ slug }}" data-label="{{ label }}" {{ 'required' if required }}
+  {%- if extra %} data-extra-name="{{ extra[0] }}" data-extra-label="{{ extra[1] }}"{% endif %}
+  {%- if parent %} data-parent="{{ parent }}"{% endif %}
+  {%- if slug == 'thread-sizes' %} data-twocol{% endif %}>
+  <option value="">—</option>
+  {% for o in items %}
+  <option value="{{ o.id }}" {{ 'selected' if o.id == selected }}
+    {%- if slug == 'sellers' %} data-city="{{ o.city_state or '' }}"{% endif %}
+    {%- if parent %} data-mfr="{{ o.parent_id }}"{% endif %}
+    {%- if slug == 'thread-sizes' %} data-short="{{ o.name }}" data-long="{{ o.name }}{{ '   —   ' ~ o.description if o.description }}"{% endif %}>{{ o.name }}{% if not o.active %} (inactive){% endif %}</option>
+  {% endfor %}
+  <option value="__new__">+ Add new…</option>
+</select>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}First-time setup{% endblock %}
+{% block content %}
+<div class="auth panel">
+  <h1>Welcome to FIT</h1>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="/setup" id="setup-form">
+    <input type="hidden" name="signin_switch" value="1">
+    <label class="check switch-row"><input type="checkbox" name="require_signin" id="require-signin" {{ 'checked' if require }}>
+      <span><strong>Require sign-in</strong><br>
+        <span class="small muted">Ask for a username and password each time FIT is opened.</span></span></label>
+
+    {% if desktop %}
+    <p class="small muted" id="signin-off-note" hidden>FIT will open straight to the dashboard. You can turn sign-in on later in
+      <em>Admin → Settings</em>.</p>
+    {% else %}
+    <div class="flash warn small" id="signin-off-note" hidden><strong>Anyone on your network will be able to open FIT</strong> and see
+      everything. A password is still set below: it's needed to reset the database, replace it from a Transfer file,
+      and turn sign-in on later.</div>
+    {% endif %}
+
+    <div id="account-fields">
+      <p class="muted" id="account-intro">Create the admin account. This is the only login.</p>
+      <div class="field"><label>Username</label><input type="text" name="username" value="{{ username or '' }}" autocomplete="username" autofocus></div>
+      <div class="field"><label>Password (10+ characters)</label><input type="password" name="password" autocomplete="new-password"></div>
+      <div class="field"><label>Confirm password</label><input type="password" name="confirm" autocomplete="new-password"></div>
+    </div>
+    <button class="primary" type="submit" style="width:100%;justify-content:center" id="setup-btn">Create account</button>
+  </form>
+</div>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  const sw = document.getElementById("require-signin"), note = document.getElementById("signin-off-note");
+  const fields = document.getElementById("account-fields"), btn = document.getElementById("setup-btn");
+  const intro = document.getElementById("account-intro"), desktop = {{ 'true' if desktop else 'false' }};
+  function update() {
+    const on = sw.checked;
+    note.hidden = on;
+    const needAccount = on || !desktop;
+    fields.hidden = !needAccount;
+    fields.querySelectorAll("input").forEach(i => i.required = needAccount);
+    intro.textContent = on ? "Create the admin account. This is the only login."
+                           : "Set the FIT password (used only for the protected actions above).";
+    btn.textContent = needAccount ? (on ? "Create account" : "Save and open FIT") : "Open FIT";
+  }
+  sw.addEventListener("change", update); update();
+})();
+</script>
+{% endblock %}

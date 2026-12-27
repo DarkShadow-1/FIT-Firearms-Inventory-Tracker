@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="auth panel">
+  <h1>Forgot password</h1>
+  <p class="muted">Type your username. FIT emails a one-time recovery code to the recovery address set in Admin.</p>
+  <form method="post" action="/forgot-password">
+    <div class="field"><label for="u">Username</label><input id="u" type="text" name="username" autocomplete="username" required autofocus></div>
+    <button class="primary" type="submit" style="width:100%;justify-content:center">Email me a code</button>
+  </form>
+  <p class="small" style="margin-top:1rem"><a href="/reset-password">I already have a code</a> · <a href="/login">Back to sign in</a></p>
+</div>
+{% endblock %}

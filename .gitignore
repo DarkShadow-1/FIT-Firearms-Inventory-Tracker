@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+data/
+backups/
+*.age
+key.txt
+desktop/vendor/
+desktop/dotnet/
+wheelhouse/
+rawwheel/
+sdist/

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Firearms{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Firearms</h1><div class="muted">{{ count }} shown{% if items %} · total cost {{ total|money }}{% endif %}</div></div>
+  <a class="btn primary" href="/firearms/new">+ Add firearm</a>
+</div>
+<form class="panel inline" method="get" action="/firearms">
+  <div class="field" style="flex:2;min-width:220px"><label>Search</label>
+    <input type="search" name="q" value="{{ q }}" placeholder="Record #, make, model, serial, notes…"></div>
+  <div class="field"><label>Style</label>
+    <select name="style"><option value="0">All styles</option>
+      {% for st in styles %}<option value="{{ st.id }}" {{ 'selected' if st.id == style }}>{{ st.name }}</option>{% endfor %}
+      <option value="-1" {{ 'selected' if style == -1 }}>(no style)</option>
+    </select></div>
+  <div class="field"><label>Caliber / gauge</label>
+    <select name="caliber"><option value="0">All calibers</option>
+      {% for c in calibers %}<option value="{{ c.id }}" {{ 'selected' if c.id == caliber }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>Location</label>
+    <select name="location"><option value="0">All locations</option>
+      {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == location }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label>Show</label>
+    <select name="status">
+      <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+      <option value="sold" {{ 'selected' if status == 'sold' }}>Sold (archive)</option>
+      <option value="all" {{ 'selected' if status == 'all' }}>All</option>
+    </select></div>
+  <div class="field"><label>Sort by</label>
+    <select name="sort">
+      <option value="inventory" {{ 'selected' if sort == 'inventory' }}>Manufacturer, Model, Serial</option>
+      <option value="record" {{ 'selected' if sort == 'record' }}>Record number</option>
+    </select></div>
+  <button type="submit">Apply</button>
+  {% if q or style or caliber or location or status != 'active' or sort != 'inventory' %}<a class="btn" href="/firearms">Clear</a>{% endif %}
+</form>
+<div class="panel tablewrap" style="padding:0">
+<form id="bulk-form" method="get" action="/bulk/firearms" class="bulkbar">
+  <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
+  <button type="submit" class="small" data-bulk-count disabled>Edit selected</button>
+  <span class="small muted">Tick firearms to change their location or another field all at once.</span>
+</form>
+{% with pg=pager %}{% include "_pager.html" %}{% endwith %}
+<table data-sortable="firearms" class="fa-list">
+  <thead><tr><th class="selcol"><input type="checkbox" data-select-all="firearms" title="Select all shown" aria-label="Select all shown"></th><th></th><th data-sort>Rec #</th><th data-sort>Manufacturer / Model</th><th data-sort>Style</th><th data-sort>Caliber</th><th data-sort>Serial</th><th data-sort>Location</th><th data-sort>Sight</th><th data-sort="num" class="num">Total cost</th></tr></thead>
+  <tbody>
+  {% for f in items %}
+  {% set ph = f.datasheet_photos()[0] or (f.photos[0] if f.photos) %}
+  <tr class="{{ 'sold' if f.is_sold }}">
+    <td class="selcol"><input type="checkbox" name="ids" value="{{ f.id }}" form="bulk-form" data-select="firearms" aria-label="Select {{ f.record_number }}"></td>
+    <td class="c-thumb" style="width:84px"><a href="/firearms/{{ f.id }}" class="listthumb">{% if ph %}<img src="/media/{{ ph.thumb_path }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">📷</span>{% endif %}</a></td>
+    <td class="nowrap c-rec">{{ f.record_number }}</td>
+    <td class="c-name"><a href="/firearms/{{ f.id }}"><strong>{{ f.manufacturer_name }}</strong> {{ f.model }}</a>{% if f.is_sold %} <span class="badge grey">sold</span>{% endif %}</td>
+    <td class="c-style">{{ f.style.name if f.style }}</td>
+    <td class="c-cal">{{ f.caliber.name if f.caliber }}</td>
+    <td class="small c-serial">{{ f.serial_number or '' }}</td>
+    <td class="c-loc">{{ f.location.name if f.location }}</td>
+    <td class="small c-sight">{{ f.sight_text }}</td>
+    <td class="num c-cost">{{ f.total_cost|money }}</td>
+  </tr>
+  {% else %}
+  <tr class="nosort"><td colspan="10" class="muted" style="padding:1.5rem;text-align:center">No firearms found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% with pg=pager %}{% include "_pager.html" %}{% endwith %}
+</div>
+<p class="small muted wide-only">Click a column heading to sort by it (click again to reverse). <em>Sort by</em> above sets the starting order.{% if pager.active and pager.per %} With more than 100 firearms the list comes in pages: a heading sorts the page shown, <em>Sort by</em> orders every page – or click <em>Show all</em>.{% endif %}</p>
+{% endblock %}

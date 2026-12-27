@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Import preview{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Import preview</h1>
+  <div class="muted">Nothing has been saved yet. Review the items below, then click <strong>Import</strong>.</div></div></div>
+
+{% if existing %}<div class="flash error">The database already has {{ existing }} firearms. <a href="/admin/reset">Reset the database</a> first, then upload the workbook again.</div>{% endif %}
+
+<div class="grid g3">
+  <div class="panel stat"><div class="n">{{ rows|length }}</div><div class="l">Firearms</div></div>
+  <div class="panel stat"><div class="n">{{ unmatched|length }}</div><div class="l">Values not in lists</div></div>
+  <div class="panel stat"><div class="n">{{ conflicts|length }}</div><div class="l">City/State differences</div></div>
+</div>
+
+<form method="post" action="/import/{{ token }}" data-busy>
+{% if unmatched %}
+<div class="panel">
+  <h2>Values not found in Index_Lists</h2>
+  <p class="small muted">These appear in Firearms_List but not in the matching drop-down list. Map each to an existing entry, or add it as new.</p>
+  <table>
+    <thead><tr><th>List</th><th>Value in Firearms_List</th><th>Records</th><th>Use</th></tr></thead>
+    <tbody>{% for u in unmatched %}{% set i = loop.index0 %}
+    <tr><td>{{ u.label }}</td><td><strong>{{ u.value }}</strong></td><td class="small">{{ u.rows|join(', ') }}</td>
+      <td><select name="map_{{ i }}">
+        <option value="__new__" {{ 'selected' if not u.suggest }}>Add “{{ u.value }}” as a new entry</option>
+        {% for k in known[u.slug] %}<option value="{{ k }}" {{ 'selected' if k == u.suggest }}>{{ k }}</option>{% endfor %}
+      </select>{% if u.suggest %}<div class="small muted">Suggested: probably a typo of “{{ u.suggest }}”</div>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if conflicts %}
+<div class="panel">
+  <h2>City/State differs from the seller’s list entry</h2>
+  <p class="small muted">The seller’s City/State comes from its row in Index_Lists. Pick what each firearm should keep.</p>
+  <table>
+    <thead><tr><th>Rec #</th><th>Firearm</th><th>Seller</th><th>Firearm row says</th><th>Seller list says</th></tr></thead>
+    <tbody>{% for c in conflicts %}
+    <tr><td>{{ c.record_number }}</td><td>{{ c.title }}</td><td>{{ c.seller }}</td>
+      <td><label class="check"><input type="radio" name="cs_{{ c.record_number }}" value="row" checked> {{ c.row_value }}</label></td>
+      <td><label class="check"><input type="radio" name="cs_{{ c.record_number }}" value="seller"> {{ c.seller_value }}</label></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if serial_dups %}
+<div class="panel">
+  <h2>Serial numbers used more than once</h2>
+  <p class="small muted">These appear on more than one row (same manufacturer, or manufacturer not given). They will be imported as they are –
+     check whether each is a typo. Admin → Duplicate serial numbers lists them again after importing.</p>
+  <ul>{% for d in serial_dups[:100] %}<li><strong>{{ d.serial }}</strong> – {{ d.where|join(', ') }}</li>{% endfor %}</ul>
+  {% if serial_dups|length > 100 %}<p class="small muted">…and {{ serial_dups|length - 100 }} more.</p>{% endif %}
+</div>
+{% endif %}
+
+{% if issues %}
+<div class="panel">
+  <h2>Other things to know</h2>
+  <ul>
+  {% for i in issues %}<li>Record {{ i.record_number }}: {{ i.msg }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>Firearms to import ({{ rows|length }})</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Rec #</th><th>Style</th><th>Manufacturer</th><th>Model</th><th>Caliber</th><th>Purchased</th><th class="num">Price</th><th>Sight</th></tr></thead>
+    <tbody>{% for r in rows %}
+    <tr><td>{{ r.record_number }}</td><td>{{ r.lookups['Style'] or '' }}</td><td>{{ r.lookups['Manufacturer'] }}</td><td>{{ r.model }}</td>
+      <td>{{ r.lookups['Caliber/Gauge'] or '' }}</td><td class="nowrap">{{ r.date_purchased or '' }}</td><td class="num">{{ r.price_paid|money }}</td>
+      <td class="small">{{ (r.lookups['Sight/Scope Manufacturer'] or '') ~ ' ' ~ (r.optic_model or '') }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="small muted">Lists: {% for slug, names in lists.items() %}{{ names|length }} {{ slug.replace('-', ' ') }}{{ ', ' if not loop.last }}{% endfor %}, {{ sellers|length }} sellers.</p>
+</div>
+
+<div class="toolbar">
+  <button class="primary" type="submit" {{ 'disabled' if existing }}>Import {{ rows|length }} firearms</button>
+  <button type="submit" name="cancel" value="1" formnovalidate>Cancel</button>
+</div>
+</form>
+{% endblock %}

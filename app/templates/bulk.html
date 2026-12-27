@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ items|length }} {{ title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><a class="small" href="{{ back }}">← Back</a><h1>Edit {{ items|length }} {{ title if items|length != 1 else title[:-1] }} at once</h1>
+  <div class="muted">Only the fields you change are changed – everything set to “Leave as it is” stays as it is on each one.</div></div></div>
+<form method="post" action="/bulk/{{ kind }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  {% for it in items %}<input type="hidden" name="ids" value="{{ it.id }}">{% endfor %}
+  <div class="grid g2">
+    <div class="panel">
+      <h3>New values</h3>
+      <div class="fields">
+      {% for field, label, opts in fields %}
+        <div class="field"><label>{{ label }}</label>
+          <select name="{{ field }}">
+            <option value="{{ KEEP }}">— Leave as it is —</option>
+            <option value="{{ CLEAR }}">(none – clear it)</option>
+            {% for o in opts %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+          </select></div>
+      {% endfor %}
+      {% if kind == 'firearms' %}
+        <div class="field"><label>Condition grade</label>
+          <select name="condition_grade_mode" id="cg-mode"><option value="">— Leave as it is —</option><option value="set">Set to…</option></select>
+          <input type="text" name="condition_grade" id="cg-value" placeholder="e.g. Excellent" style="margin-top:.35rem" hidden></div>
+        <div class="field"><label>Curio &amp; Relic eligible</label>
+          <select name="cr_eligible"><option value="">— Leave as it is —</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      {% endif %}
+      </div>
+      <div class="field"><label>Add to the notes (added on a new line, existing notes kept)</label>
+        <textarea name="add_note" rows="2" placeholder="e.g. Moved to the safe deposit box 12/2026"></textarea></div>
+      <div class="toolbar"><button class="primary" type="submit">Change {{ items|length }} {{ title if items|length != 1 else title[:-1] }}</button><a class="btn" href="{{ back }}">Cancel</a></div>
+    </div>
+    <div class="panel">
+      <h3>Selected ({{ items|length }})</h3>
+      <table class="small">
+      {% for it in items %}
+        {% if kind == 'firearms' %}<tr><td class="nowrap">{{ it.record_number }}</td><td>{{ it.title }}</td><td>{{ it.location.name if it.location }}</td></tr>
+        {% else %}<tr><td>{{ it.name }}{% if it.qty > 1 %} ×{{ it.qty }}{% endif %}</td><td>{{ it.category.name if it.category }}</td><td>{% set loc = it.effective_location %}{{ loc.name if loc }}</td></tr>{% endif %}
+      {% endfor %}
+      </table>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="pagehead"><div><a class="small" href="/admin">← Admin</a><h1>Audit log</h1><div class="muted">Every change, sign-in, export, backup, and import. Serial numbers are masked.</div></div></div>
+<div class="panel tablewrap" style="padding:0">
+<table>
+  <thead><tr><th>When</th><th>Action</th><th>Table</th><th>Record</th><th>Changes</th></tr></thead>
+  <tbody>{% for r in rows %}
+  <tr><td class="nowrap small">{{ r.timestamp|date }}</td><td><span class="badge {{ 'red' if r.action in ('delete','reset') else ('grey' if r.action.startswith('login') else '') }}">{{ r.action }}</span></td>
+    <td class="small">{{ r.table_name or '' }}</td><td class="small">{{ r.summary or '' }}</td>
+    <td class="small">{% if r.action == 'update' and r.after %}{% for k, v in r.after.items() %}<div><strong>{{ k }}</strong>: {{ r.before.get(k) if r.before else '' }} → {{ v }}</div>{% endfor %}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+<div class="toolbar">{% if page > 1 %}<a class="btn" href="?page={{ page - 1 }}">Newer</a>{% endif %}<span class="muted">Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a class="btn" href="?page={{ page + 1 }}">Older</a>{% endif %}</div>
+{% endblock %}

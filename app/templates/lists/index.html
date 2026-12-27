@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Lists{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Drop-down lists</h1><div class="muted">These replace the Index_Lists worksheet.</div></div></div>
+<div class="panel" style="padding:0">
+<table>
+  <thead><tr><th>List</th><th class="num">Entries</th><th class="num">Active</th></tr></thead>
+  <tbody>{% for k, n, active in rows %}
+  <tr><td><a href="/lists/{{ k.slug }}">{{ k.label }}</a></td><td class="num">{{ n }}</td><td class="num">{{ active }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+<p class="small muted">Tip: anything missing can also be added straight from the Add / Edit firearm form with “+ Add new…”.</p>
+{% endblock %}

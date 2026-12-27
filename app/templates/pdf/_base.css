@@ -1,0 +1,16 @@
+@page {
+  size: letter portrait;
+  margin: 0.5in 0.5in 0.6in 0.5in;
+  @bottom-left { content: "{{ APP_NAME }}"; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #666; }
+  @bottom-center { content: "Page " counter(page) " of " counter(pages); font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #666; }
+  @bottom-right { content: "Printed {{ printed }}"; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 7.5pt; color: #666; }
+}
+* { box-sizing: border-box; }
+body { font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-size: 10pt; color: #111; margin: 0; }
+{% if for_browser %}
+/* Browser printing: keep hairline borders at the page edge from being clipped,
+   and keep backgrounds/borders when the print dialog's "background graphics" is off. */
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { padding: 0 2pt; }
+@media screen { body { max-width: 8.5in; margin: 0 auto; padding: 0.5in; } }
+{% endif %}

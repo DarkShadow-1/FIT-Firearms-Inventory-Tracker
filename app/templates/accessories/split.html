@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Split {{ a.name }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Split {{ a.name }}</h1>
+  <div class="muted">You have {{ a.qty }}{% if a.firearm %} on {{ a.firearm.title }} ({{ a.firearm.record_number }}){% endif %}{% if a.effective_location %} · {{ a.effective_location.name }}{% endif %}{% if a.cost is not none %} · {{ a.cost|money }} each{% endif %}</div></div>
+  <a class="btn" href="{{ back_url }}">Cancel</a></div>
+<div class="panel">
+  <p>Move some of them to a firearm or another location. They become their own row with the same name, category,
+    manufacturer, model, cost each and notes; the rest stay on this row.</p>
+  <form method="post" action="/accessories/{{ a.id }}/split">
+    <input type="hidden" name="back" value="{{ back_url }}">
+    <div class="fields">
+      <div class="field"><label>How many to move</label><input type="number" name="count" value="1" min="1" max="{{ a.qty - 1 }}" step="1" required autofocus>
+        <span class="small muted">1 to {{ a.qty - 1 }}</span></div>
+      <div class="field"><label>Move to firearm</label>
+        <select name="firearm_id"><option value="">Not assigned</option>
+          {% for f in firearms %}<option value="{{ f.id }}" data-loc="{{ f.location.name if f.location else '' }}">{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select></div>
+      <div class="field"><label>Location</label>
+        <select name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
+          {% for c in locations %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="toolbar"><button class="primary" type="submit">Split</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

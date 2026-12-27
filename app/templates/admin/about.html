@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Admin</h1></div>
+  <div class="toolbar">{% if has_user %}<a class="btn" href="/account">Change password</a>{% endif %}<a class="btn" href="/admin/failed-signins">Failed sign-ins</a><a class="btn" href="/admin/audit">Audit log</a></div></div>
+
+<div class="grid g2">
+  <div class="panel">
+    <h2>About</h2>
+    <dl class="kv" style="grid-template-columns:1fr">
+      <div><dt>Application</dt><dd>{{ app_name }}</dd></div>
+      <div><dt>Version</dt><dd>{{ version }}{% if desktop %} ({{ APP_KIND }}, {{ ARCH }}){% endif %}</dd></div>
+      <div><dt>Created by</dt><dd>DarkShadow-1 &amp; Claude</dd></div>
+      <div><dt>Database schema</dt><dd>{{ schema }}</dd></div>
+      {% if run_as %}<div><dt>Runs as</dt><dd>{{ run_as }}</dd></div>{% endif %}
+      {% if desktop %}<div><dt>Keys kept in</dt><dd>{% if KEY_STORE_FILE %}<span class="flash warn small" style="display:inline-block;margin:0">secrets.json in the data folder – no keyring was found. See Help → Encryption.</span>{% else %}{{ (KEY_STORE[0]|upper) ~ KEY_STORE[1:] }}{% endif %}</dd></div>{% endif %}
+      {% if desktop %}<div><dt>Database encryption</dt><dd>{% if db_encryption.startswith('on') %}{{ db_encryption|replace('on – ', 'On – ')|replace('AES-256', 'AES‑256') }}{% else %}<span class="flash error small" style="display:inline-block;margin:0">Off – see fit.log</span>{% endif %}</dd></div>
+      {% else %}<div><dt>Database</dt><dd>{% if db_encryption.startswith('on') %}Encrypted file – {{ db_encryption|replace('on – ', '') }}{% else %}<span class="flash error small" style="display:inline-block;margin:0">Not encrypted – set FIT_DB_KEY</span>{% endif %}</dd></div>
+      {% if moved %}<div><dt>Moved from PostgreSQL</dt><dd>{{ moved.moved|replace('T', ' ') }} – {{ moved.firearms }} firearms, {{ moved.photos }} photos, all rows checked</dd></div>{% endif %}
+      {% endif %}
+      {% for k, v in counts.items() %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+    </dl>
+    {% if root_fallback %}<div class="flash warn small"><strong>FIT is running as root</strong> because {{ root_fallback }}. Backups still work. To run as an ordinary user, put <code>PUID</code> and <code>PGID</code> in <code>.env</code> to a user who can write to the backup folder – on a Synology, run <code>id &lt;your DSM user&gt;</code> over SSH and use its uid and gid – then redeploy. See Help → Docker notes.</div>{% endif %}
+    <p class="small muted">Versioning: MAJOR.MINOR.PATCH – major for big or breaking changes, minor for new features, patch for bug fixes.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Backups</h2>
+    {% if desktop %}
+    <dl class="kv" style="grid-template-columns:1fr">
+      <div><dt>Automatic</dt><dd>{{ backup.schedule }}{% if backup.next %} · next: {{ backup.next }}{% endif %}</dd></div>
+      <div><dt>Last backup</dt><dd>{{ backup.last.replace('T', ' ') if backup.last else 'Never' }}</dd></div>
+      <div><dt>Last check</dt><dd>{% if backup_check %}{% if backup_check.passed %}<span class="badge">✓ Passed</span>{% else %}<span class="badge red">✗ Failed</span>{% endif %}
+        {{ backup_check.time|replace('T', ' ') }}{% if backup_check.passed %} – {{ backup_check.detail }}{% endif %}{% else %}<span class="muted">No backup checked yet</span>{% endif %}</dd></div>
+      <div><dt>Format</dt><dd>.fit transfer file (password-protected)</dd></div>
+      <div><dt>Keeping</dt><dd>last {{ backup.keep }} ({{ backup.count }} now)</dd></div>
+      {% if backup.free %}<div><dt>Space</dt><dd>backups use {{ backup.used }} · {{ backup.free }} free in the folder</dd></div>{% endif %}
+    </dl>
+    <form method="post" action="/admin/settings/backup-schedule" class="inline" style="margin:.5rem 0" id="backup-schedule">
+      <div class="field"><label>Back up</label>
+        <select name="backup_every" id="backup-every">{% for k, v in backup_every.items() %}<option value="{{ k }}" {{ 'selected' if prefs.backup_every == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field" id="backup-days-field" {{ 'hidden' if prefs.backup_every != 'days' }}><label>Days</label>
+        <input type="number" name="backup_days" value="{{ prefs.backup_days }}" min="1" max="365" style="width:6rem"></div>
+      <div class="field"><label>Keep this many</label>
+        <input type="number" name="backup_keep" value="{{ backup.keep }}" min="1" max="365" style="width:6rem"></div>
+      <button type="submit">Save</button>
+    </form>
+    <form method="post" action="/admin/backup-folder" id="backup-dir-form" class="inline" style="margin:.5rem 0">
+      <div class="field grow"><label>Backup folder</label><input type="text" name="folder" id="backup-dir-input" value="{{ backup.dir }}"></div>
+      <button type="button" id="choose-backup-dir" class="desktop-only" hidden>Choose…</button>
+      <button type="submit">Save</button>
+      <button type="button" id="open-backup-dir" class="desktop-only" data-path="{{ backup.dir }}" hidden>Open folder</button>
+    </form>
+    <p class="small muted">Tip: choose a folder on your NAS or a cloud-synced folder (OneDrive, Dropbox) so backups are kept off this {{ DEVICE if desktop else 'server' }}.</p>
+    {% if backup.last_error %}<div class="flash error small">Last error: {{ backup.last_error }}</div>{% endif %}
+    {% if backup.stale %}<div class="flash error small"><strong>No backup for {{ backup.age_days|int }} days.</strong></div>{% endif %}
+    {% if backup.same_drive %}<div class="flash warn small">Backups are on the same drive as FIT – if that drive fails, both are lost. Choose a folder on another drive, a NAS or a cloud-synced folder (ignore this if it's already synced to the cloud).</div>{% endif %}
+    <div class="toolbar">
+      <form method="post" action="/admin/backup" data-busy><button class="primary" type="submit">Back up now</button></form>
+      <a class="btn" href="/admin/backup-password">Show backup password</a>
+    </div>
+    {% if backups %}<h3>Recent backups</h3>
+    <table class="small">{% for b in backups %}
+      <tr><td>{{ b.name }}</td><td>{% if file_checks.get(b.name) %}<span class="badge" title="Checked {{ file_checks[b.name].time|replace('T', ' ') }}: {{ file_checks[b.name].detail }}">✓ checked</span>{% endif %}</td><td class="right">{% if b.suffix == '.fit' %}
+        <form method="post" action="/admin/restore" style="display:inline" data-busy><input type="hidden" name="name" value="{{ b.name }}">
+          <button class="small" type="submit">Restore…</button></form>{% endif %}</td></tr>
+    {% endfor %}</table>{% endif %}
+    {% else %}
+    <dl class="kv" style="grid-template-columns:1fr">
+      <div><dt>Automatic</dt><dd>{% if backup.enabled %}{{ backup.schedule }} at {{ backup.time }}{% if backup.next %} · next: {{ backup.next }}{% endif %}{% else %}Off{% endif %}</dd></div>
+      <div><dt>Last backup</dt><dd>{{ backup.last.replace('T', ' ') if backup.last else 'Never' }}</dd></div>
+      <div><dt>Last check</dt><dd>{% if backup_check %}{% if backup_check.passed %}<span class="badge">✓ Passed</span>{% else %}<span class="badge red">✗ Failed</span>{% endif %}
+        {{ backup_check.time|replace('T', ' ') }}{% if backup_check.passed %} – {{ backup_check.detail }}{% endif %}{% else %}<span class="muted">No backup checked yet</span>{% endif %}</dd></div>
+      {% if fit_backups %}<div><dt>Format</dt><dd>.fit transfer file (password-protected, AES-256) – restorable in any FIT edition</dd></div>
+      {% else %}<div><dt>Encrypted</dt><dd>{{ 'Yes (age)' if backup.encrypted else 'No' }}</dd></div>{% endif %}
+      <div><dt>Folder</dt><dd>{{ backup.dir }}</dd></div>
+      <div><dt>Keeping</dt><dd>last {{ backup.keep }} ({{ backup.count }} now)</dd></div>
+      {% if backup.free %}<div><dt>Space</dt><dd>backups use {{ backup.used }} · {{ backup.free }} free in the folder</dd></div>{% endif %}
+    </dl>
+    {% if backup.last_error %}<div class="flash error small">Last error: {{ backup.last_error }}</div>{% endif %}
+    {% if backup.stale %}<div class="flash error small"><strong>No backup for {{ backup.age_days|int }} days.</strong></div>{% endif %}
+    {% if backup.same_drive %}<div class="flash warn small">Backups are on the same drive as FIT – if that drive fails, both are lost. Choose a folder on another drive, a NAS or a cloud-synced folder (ignore this if it's already synced to the cloud).</div>{% endif %}
+    {% if not backup.encrypted %}<div class="flash warn small">Backups are not encrypted. Set FIT_BACKUP_AGE_RECIPIENT (see README) – or upgrade to the encrypted database (FIT 3), whose backups are always encrypted.</div>{% endif %}
+    <form method="post" action="/admin/settings/backup-schedule" class="inline" style="margin:.5rem 0" id="backup-schedule">
+      <div class="field"><label>Back up</label>
+        <select name="backup_every" id="backup-every">{% for k, v in backup_every.items() %}<option value="{{ k }}" {{ 'selected' if prefs.backup_every == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field" id="backup-days-field" {{ 'hidden' if prefs.backup_every != 'days' }}><label>Days</label>
+        <input type="number" name="backup_days" value="{{ prefs.backup_days }}" min="1" max="365" style="width:6rem"></div>
+      <div class="field"><label>Keep this many</label>
+        <input type="number" name="backup_keep" value="{{ backup.keep }}" min="1" max="365" style="width:6rem"></div>
+      <button type="submit">Save</button>
+    </form>
+    <p class="small muted">The time of day is <code>FIT_BACKUP_TIME</code> in <code>.env</code> ({{ backup.time }}).</p>
+    <div class="toolbar">
+      <form method="post" action="/admin/backup" data-busy><button class="primary" type="submit">Back up now</button></form>
+      {% if fit_backups %}<a class="btn" href="/admin/backup-password">Show backup password</a>{% endif %}
+    </div>
+    {% if backups %}<h3>Recent backups</h3><table class="small">{% for b in backups %}<tr><td>{{ b.name }}</td><td>{% if file_checks.get(b.name) %}<span class="badge" title="Checked {{ file_checks[b.name].time|replace('T', ' ') }}: {{ file_checks[b.name].detail }}">✓ checked</span>{% endif %}</td><td class="right">{% if fit_backups and b.suffix == '.fit' %}
+        <form method="post" action="/admin/restore" style="display:inline" data-busy><input type="hidden" name="name" value="{{ b.name }}">
+          <button class="small" type="submit">Restore…</button></form>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+    {% if not desktop %}<p class="small muted">Restore from the command line: <code>docker exec -it fit-app ./entrypoint.sh restore /backups/&lt;file&gt;.fit</code>. Backups from FIT 2.x (<code>.tar.gz</code>, <code>.tar.gz.age</code>) need FIT 2.6 to open – see INSTALL-DOCKER.md, <em>Old backups</em>.</p>
+    {% else %}<p class="small muted">Restore from the command line: <code>docker exec -it fit-app ./entrypoint.sh restore /backups/&lt;file&gt; --identity /backups/key.txt</code></p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% include "admin/_updates.html" %}
+
+<div class="panel" id="settings">
+  <h2>Settings</h2>
+  <div class="grid g3 settings-grid">
+
+    <section>
+      <h3>Sign-in</h3>
+      {% if login_off %}
+        <p><span class="badge grey">Off</span> FIT opens without a username and password.</p>
+        {% if not desktop %}<div class="flash warn small"><strong>Anyone on your network can open FIT</strong> and see everything,
+          including serial numbers. The FIT password is still needed to reset the database, replace it from a
+          Transfer file or backup, and turn sign-in back on.</div>{% endif %}
+        <form method="post" action="/admin/settings/signin-on">
+          {% if has_user %}
+            <div class="field"><label>Username</label><input type="text" name="username" value="{{ first_user }}" autocomplete="username" required></div>
+            <div class="field"><label>Password</label><input type="password" name="password" autocomplete="current-password" required></div>
+          {% else %}
+            <p class="small muted">Create the login to use from now on.</p>
+            <div class="field"><label>Username</label><input type="text" name="username" autocomplete="username" required></div>
+            <div class="field"><label>Password (10+ characters)</label><input type="password" name="password" autocomplete="new-password" required></div>
+            <div class="field"><label>Confirm password</label><input type="password" name="confirm" autocomplete="new-password" required></div>
+          {% endif %}
+          <button class="primary" type="submit">Turn sign-in on</button>
+        </form>
+      {% else %}
+        <p><span class="badge">On</span> FIT asks for your username and password.</p>
+        {% if not desktop %}<p class="small" style="color:var(--warn)">If you turn it off, anyone on your network can open FIT and see
+          everything. Reset, Replace and turning sign-in back on will still need the password.</p>
+        {% else %}<p class="small muted">If you turn it off, FIT opens straight to the dashboard. Anyone who can use
+          this {{ DEVICE }} account can then open it.</p>{% endif %}
+        <form method="post" action="/admin/settings/signin-off">
+          <div class="field"><label>Current password</label><input type="password" name="password" autocomplete="current-password" required></div>
+          <button type="submit">Turn sign-in off</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section>
+      <h3>Sessions</h3>
+      <form method="post" action="/admin/settings/idle" class="inline">
+        <div class="field grow"><label>Sign out after no activity for</label>
+          <select name="idle_minutes">
+            {% for m, label in idle_choices %}<option value="{{ m }}" {{ 'selected' if m == prefs.idle_minutes }}>{{ 'Never (off)' if m == 0 else label }}</option>{% endfor %}
+          </select></div>
+        <button type="submit">Save</button>
+      </form>
+      <form method="post" action="/admin/settings/session" class="inline" style="margin-top:.75rem">
+        <div class="field grow"><label>A sign-in lasts at most</label>
+          <select name="session_hours">
+            {% for h, label in session_choices %}<option value="{{ h }}" {{ 'selected' if h == prefs.session_hours }}>{{ label }}</option>{% endfor %}
+          </select></div>
+        <button type="submit">Save</button>
+      </form>
+      {% if login_off %}<p class="small muted">Not used while sign-in is off.</p>{% else %}
+      <form method="post" action="/admin/settings/signout-all" style="margin-top:.75rem">
+        <button type="submit">Sign out everywhere</button>
+        <p class="small muted">Ends every sign-in – other browsers, phones and this one. Use it if you signed in on a computer you don't control, or a device was lost.</p>
+      </form>{% endif %}
+    </section>
+
+    <section>
+      <h3>Dashboard</h3>
+      <form method="post" action="/admin/settings/display">
+        <label class="check"><input type="checkbox" name="hide_costs" {{ 'checked' if prefs.dash_hide_costs }}> Hide the cost of firearms</label>
+        <label class="check"><input type="checkbox" name="hide_sold" {{ 'checked' if prefs.dash_hide_sold }}> Hide sold firearms</label>
+        <label class="check"><input type="checkbox" name="hide_ammo" {{ 'checked' if prefs.dash_hide_ammo }}> Hide Ammo on hand</label>
+        <label class="check"><input type="checkbox" name="hide_recent" {{ 'checked' if prefs.dash_hide_recent }}> Hide Recently added</label>
+        <p class="small muted">Hidden boxes make room for the others. Costs still show on firearm pages and reports; ammo on the Ammo page.</p>
+        <button type="submit">Save</button>
+      </form>
+    </section>
+
+  </div>
+</div>
+
+<div class="panel" id="alerts">
+  <h2>Backup alerts</h2>
+  <p class="small muted">FIT tells you when a backup fails{% if alerts.overdue_hours %}, when a scheduled backup is late{% endif %}{% if alerts.on_recovery %}, and when backups work again{% endif %}. Set up a webhook, an email address, or both.
+    {% if alert_channels %}<span class="badge">On – {{ alert_channels|join(', ') }}</span>{% else %}<span class="badge grey">Off</span>{% endif %}</p>
+  <form method="post" action="/admin/settings/alerts">
+    <div class="grid g2">
+      <section>
+        <h3>Webhook</h3>
+        <div class="field"><label>Type</label>
+          <select name="webhook_type">{% for k, v in webhook_types.items() %}<option value="{{ k }}" {{ 'selected' if alerts.webhook_type == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Address (URL)</label>
+          <input type="url" name="webhook_url" value="{{ alerts.webhook_url }}" placeholder="http://homeassistant.local:8123/api/webhook/fit-backup"></div>
+        <p class="small muted">Home Assistant: make an automation with a <em>Webhook</em> trigger and paste its URL here; the alert's <code>title</code> and <code>message</code> are in <code>trigger.json</code>.
+          ntfy: the topic URL, e.g. <code>https://ntfy.sh/your-topic</code>. Other: FIT sends JSON with <code>event</code>, <code>title</code> and <code>message</code>.</p>
+      </section>
+      <section>
+        <h3>Email</h3>
+        <div class="fields">
+          <div class="field"><label>Send to</label><input type="email" name="email_to" value="{{ alerts.email_to }}" placeholder="you@example.com"></div>
+          <div class="field"><label>From (optional)</label><input type="email" name="email_from" value="{{ alerts.email_from }}"></div>
+          <div class="field"><label>SMTP server</label><input type="text" name="smtp_host" value="{{ alerts.smtp_host }}" placeholder="smtp.gmail.com"></div>
+          <div class="field"><label>Security</label>
+            <select name="smtp_security">{% for k, v in smtp_security.items() %}<option value="{{ k }}" {{ 'selected' if alerts.smtp_security == k }}>{{ v }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Port</label><input type="number" name="smtp_port" value="{{ alerts.smtp_port }}" min="1" max="65535"></div>
+          <div class="field"><label>Username</label><input type="text" name="smtp_user" value="{{ alerts.smtp_user }}" autocomplete="off"></div>
+          <div class="field"><label>Password{% if alerts.has_password %} (saved – leave blank to keep){% endif %}</label>
+            <input type="password" name="smtp_password" autocomplete="new-password"></div>
+        </div>
+        {% if alerts.has_password %}<label class="check"><input type="checkbox" name="clear_password"> Remove the saved password</label>{% endif %}
+        <p class="small muted">Gmail and Outlook need an <em>app password</em>, not your normal one. The password is stored encrypted.</p>
+      </section>
+    </div>
+    <div class="inline">
+      <div class="field"><label>Also alert when a scheduled backup is late</label>
+        <select name="overdue_hours">{% for h, label in overdue_choices %}<option value="{{ h }}" {{ 'selected' if alerts.overdue_hours == h }}>{{ label }}</option>{% endfor %}</select></div>
+      <label class="check" style="margin-bottom:.5rem"><input type="checkbox" name="on_recovery" {{ 'checked' if alerts.on_recovery }}> Tell me when backups work again</label>
+    </div>
+    {% if desktop %}<p class="small muted">The app can only send alerts while it's open.</p>{% endif %}
+    <div class="toolbar" style="margin-top:.75rem">
+      <button type="submit" class="primary" name="action" value="save">Save</button>
+      <button type="submit" name="action" value="test">Save and send a test alert</button>
+    </div>
+    {% if alert_last %}<p class="small muted">Last alert ({{ alert_last.event }}, {{ alert_last.time.replace('T', ' ') }}):
+      {% for c, ok, d in alert_last.results %}{{ c }} {{ 'sent' if ok else 'failed – ' ~ d }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </form>
+</div>
+
+{% if lockout %}
+<div class="panel" id="lockout">
+  <h2>Sign-in protection</h2>
+  <p class="small muted">After too many wrong passwords, FIT refuses sign-in for a while – counted separately for each username and each IP address. While locked, the password isn't even checked. A correct sign-in clears the count.</p>
+  <form method="post" action="/admin/settings/lockout">
+    <div class="grid g2">
+      {% for kind, label in lockout_kinds.items() %}{% set c = lockout[kind] %}
+      <section>
+        <h3>Per {{ label if kind == "ip" else label|lower }}</h3>
+        <label class="check"><input type="checkbox" name="{{ kind }}_enabled" {{ 'checked' if c.enabled }}> Lockout on</label>
+        <div class="fields">
+          <div class="field"><label>Free attempts</label><input type="number" name="{{ kind }}_free" value="{{ c.free }}" min="0" max="100"></div>
+          <div class="field"><label>First wait (seconds)</label><input type="number" name="{{ kind }}_delay" value="{{ c.delay }}" min="1" max="86400"></div>
+          <div class="field"><label>Each further failure</label>
+            <select name="{{ kind }}_mode"><option value="multiply" {{ 'selected' if c.mode == 'multiply' }}>multiplies the wait by</option>
+              <option value="add" {{ 'selected' if c.mode == 'add' }}>adds seconds</option></select></div>
+          <div class="field"><label>Growth</label><input type="number" name="{{ kind }}_growth" value="{{ '%g'|format(c.growth) }}" min="0" max="100" step="0.1"></div>
+          <div class="field"><label>Longest wait (minutes)</label><input type="number" name="{{ kind }}_max" value="{{ '%g'|format(c.max / 60) }}" min="0.1" max="10080" step="0.5"></div>
+          <div class="field"><label>Forget failures after (hours)</label><input type="number" name="{{ kind }}_forget_hours" value="{{ c.forget_hours }}" min="1" max="720"></div>
+        </div>
+        <p class="small muted">{% if c.enabled %}With these settings: {{ c.free }} wrong password{{ 's' if c.free != 1 }} allowed, then waits of {{ lockout_schedule[kind]|join(', ') }}…{% else %}Off – no limit on attempts{% endif %}</p>
+      </section>
+      {% endfor %}
+    </div>
+    <button type="submit" class="primary">Save</button>
+  </form>
+  <h3>Current counts</h3>
+  {% if lockout_current %}
+  <table class="small">
+    <tr><th>Type</th><th>Username / address</th><th class="right">Failures</th><th>Last</th><th>Status</th><th></th></tr>
+    {% for r in lockout_current %}
+    <tr><td>{{ r.label }}</td><td>{{ r.key }}</td><td class="right">{{ r.failures }}</td><td>{{ r.last }}</td>
+      <td>{% if r.locked %}<span class="badge red">Locked – {{ human(r.locked) }}</span>{% else %}Not locked{% endif %}</td>
+      <td class="right"><form method="post" action="/admin/settings/lockout/clear" style="display:inline">
+        <input type="hidden" name="kind" value="{{ r.kind }}"><input type="hidden" name="key" value="{{ r.key }}">
+        <button class="small" type="submit">Clear</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="/admin/settings/lockout/clear"><button class="small" type="submit">Clear all</button></form>
+  {% else %}<p class="small muted">None.</p>{% endif %}
+  <p class="small muted"><a href="/admin/failed-signins">Failed sign-ins</a> lists every attempt of the last 90 days. Locked yourself out? Wait, sign in from another device, or run <code>docker exec -it fit-app ./entrypoint.sh unlock</code> on the server.</p>
+</div>
+{% endif %}
+
+{% if recovery and recovery_shown %}
+<div class="panel" id="recovery">
+  <h2>Password recovery</h2>
+  <p class="small muted">With this on, the sign-in page shows <em>Forgot password?</em>. FIT then emails a one-time code (8 characters, valid for 15 minutes, works once) to the address below, using the mail server set up in <a href="#alerts">Backup alerts</a>. At most 3 codes an hour; 5 wrong tries cancel a code{% if not desktop %}, and wrong codes count toward the sign-in lockout{% endif %}. After a reset {% if not desktop %}every other session is signed out and {% endif %}FIT emails that the password was changed.
+    {% if recovery_active %}<span class="badge">On</span>{% else %}<span class="badge grey">Off</span>{% endif %}</p>
+  {% if not recovery_mail_ready %}<div class="flash warn small">Set up the email server in <a href="#alerts">Backup alerts</a> first – recovery codes are sent with it.</div>{% endif %}
+  <div class="flash warn small"><strong>Anyone who can read this mailbox can reset your FIT password.</strong> Use an email account with two-factor sign-in turned on.</div>
+  <form method="post" action="/admin/settings/recovery">
+    <label class="check"><input type="checkbox" name="enabled" {{ 'checked' if recovery.enabled }}> Allow password recovery by email</label>
+    <div class="fields">
+      <div class="field"><label>Send recovery codes to</label><input type="email" name="email" value="{{ recovery.email }}" placeholder="you@example.com"></div>
+      <div class="field"><label>Your current password (to change this)</label><input type="password" name="password" autocomplete="current-password" required></div>
+    </div>
+    <button type="submit" class="primary">Save</button>
+  </form>
+  {% if desktop %}<p class="small muted"><strong>Set this up before you need it.</strong> The {{ APP_KIND }} has no other way to reset a forgotten password. If you'd rather not use email, keep the password in a password manager, or turn sign-in off in <a href="#settings">Settings</a>.</p>
+  {% else %}<p class="small muted">Without email, a forgotten password is reset on the server: <code>docker exec -it fit-app ./entrypoint.sh set-password &lt;username&gt;</code>.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>Encryption check</h2>
+  {% set kr = keyreport %}
+  {% if not kr.unreadable and not kr.message_saved %}
+  <p>All {{ kr.readable }} stored serial numbers can be read. ✓</p>
+  {% else %}
+  <p><strong>{{ kr.readable }}</strong> serial numbers can be read,
+     <strong style="color:var(--err)">{{ kr.unreadable }}</strong> can’t be read with this copy’s encryption key{% if kr.message_saved %},
+     and <strong style="color:var(--err)">{{ kr.message_saved }}</strong> contain the “[unreadable…]” message instead of a serial (re-enter those){% endif %}.</p>
+  <table class="small"><thead><tr><th>Record</th><th>Fields</th></tr></thead><tbody>
+    {% for r in kr.records[:50] %}<tr><td>{% if r.id %}<a href="/firearms/{{ r.id }}">{{ r.record_number }}</a>{% else %}<a href="/accessories">{{ r.record_number }}</a>{% endif %}</td><td>{{ r.fields|join(', ') }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Duplicate serial numbers</h2>
+  {% if not dups %}
+  <p>No serial number is used twice. ✓</p>
+  {% else %}
+  <p>{{ dups|length }} serial number{{ 's are' if dups|length != 1 else ' is' }} recorded more than once
+     (same manufacturer, or manufacturer not known). Check whether each is a typo or a genuine duplicate.</p>
+  <table class="small"><thead><tr><th>Serial</th><th>Recorded on</th></tr></thead><tbody>
+    {% for g in dups[:100] %}<tr><td><strong>{{ g[0].serial }}</strong></td><td>
+      {% for e in g %}<div><a href="{{ e.url }}">{{ e.owner }}</a> <span class="muted">– {{ e.kind }}{% if e.manufacturer %}, {{ e.manufacturer }}{% endif %}</span></div>{% endfor %}
+    </td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Maintenance</h2>
+  <div class="toolbar exports">
+    <a class="btn" href="/admin/transfer">Transfer (export / import everything)</a>
+    <a class="btn" href="/import">Import spreadsheet</a>
+    <button data-action="save" data-url="/export/fit-export.xlsx" data-filename="FIT-export.xlsx">Export to Excel…</button>
+    <button data-action="save" data-url="/export/firearms.csv" data-filename="FIT-firearms.csv">Export CSV…</button>
+    <a class="btn danger" href="/admin/reset">Reset database…</a>
+    <span class="progress"></span>
+  </div>
+</div>
+{% endblock %}
