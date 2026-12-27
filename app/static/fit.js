@@ -586,7 +586,7 @@
 
   /* jump list */
   $$("select[data-jump]").forEach(sel => sel.addEventListener("change", () => {
-    if (sel.value) window.location.href = "/firearms/" + sel.value;
+    if (/^\d+$/.test(sel.value)) window.location.href = "/firearms/" + encodeURIComponent(sel.value);
   }));
 
   /* Phone-sized screens: the Menu button opens and closes the menu (3.3). */

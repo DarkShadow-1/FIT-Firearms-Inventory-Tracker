@@ -111,8 +111,18 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
     request.session.setdefault("flash", []).append({"kind": kind, "msg": message})
 
 
+def safe_path(url: str, default: str = "/") -> str:
+    """Only a path on FIT itself ("/firearms?x#y"): never another site, including the "//host" and "/\\host"
+    forms browsers treat as another site. Used for every redirect, so a "back" value from a form can't
+    send the browser elsewhere (CodeQL: URL redirection)."""
+    url = (url or "").strip()
+    if not url.startswith("/") or url.startswith(("//", "/\\")) or any(c in url for c in "\r\n\t"):
+        return default
+    return url
+
+
 def redirect(url: str) -> RedirectResponse:
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(safe_path(url), status_code=303)
 
 
 # ---- form parsing ----------------------------------------------------------

@@ -3,6 +3,17 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.0.1 – 2026-12-27
+
+### Fixed (from GitHub's code scanning)
+- **Redirects stay inside FIT.** A "go back to" address sent with a form could be written as `//another-site`,
+  which browsers treat as another website. Every redirect in FIT now only goes to FIT's own pages.
+- The *Jump to firearm* list only opens firearm pages (it checks the choice is a firearm number).
+- A test checks the pages' scripts with an HTML parser instead of a regular expression.
+
+### Checked – no change needed
+- Pillow's ImageMath advisory (GHSA-rr9w-vmjp-9cg9) doesn't affect FIT: FIT never uses ImageMath.
+
 ## 4.0.0 – 2026-12-27 – first public release
 
 **Welcome!** This is the first release of FIT published for everyone. FIT keeps track of a private

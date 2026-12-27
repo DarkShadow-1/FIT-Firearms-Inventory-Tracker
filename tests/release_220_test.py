@@ -84,8 +84,24 @@ rs = TestClient(app, base_url="https://testserver").get("/login")
 ok(rs.headers.get("strict-transport-security") == "max-age=31536000", "HSTS over HTTPS")
 ok(c.get("/static/fit.js").headers.get("x-content-type-options") == "nosniff", "headers on static files")
 nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
-ok(all(f'nonce="{nonce}"' in tag for tag in re.findall(r"<script(?! src)[^>]*>", r.text)),
-   "every inline script carries the page's nonce")
+from html.parser import HTMLParser  # noqa: E402
+
+
+class _Scripts(HTMLParser):
+    """The page's inline <script> tags (an HTML parser, not a regular expression)."""
+    def __init__(self):
+        super().__init__()
+        self.inline = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "script" and "src" not in a:
+            self.inline.append(a.get("nonce"))
+
+
+sp = _Scripts()
+sp.feed(r.text)
+ok(all(n == nonce for n in sp.inline), "every inline script carries the page's nonce")
 ok(" onchange=" not in c.get("/login").text, "no inline event handlers")
 
 print("Sign-in lockout (defaults: per username 5 free, per IP 10 free, 30 s doubling, max 15 min)")
