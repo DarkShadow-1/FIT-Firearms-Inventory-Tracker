@@ -328,11 +328,14 @@ async def restore_backup(request: Request):
     """Restore a desktop backup (.fit) through the normal Transfer import screen."""
     _fit_backups_only()
     form = await request.form()
-    name = Path(form.get("name") or "").name
-    src = settings.backup_dir / name
-    if not name.endswith(".fit") or not src.exists():
+    wanted = str(form.get("name") or "")
+    # Only a .fit file that is actually in the backup folder: the name from the form is looked up in the
+    # folder's own list, and the path used is the one FIT found there (never one built from the form).
+    src = next((f for f in backup.fit_files() if f.name == wanted), None)
+    if src is None:
         flash(request, "Backup file not found.", "error")
         return redirect("/admin")
+    name = src.name
     token = secrets.token_hex(8)
     try:
         transfer.open_file(src, settings.backup_password, token)
