@@ -51,8 +51,8 @@ EXTENSION = ".fit"
 TABLES = ["styles", "manufacturers", "finishes", "calibers", "actions", "grip_materials",
           "locations", "sight_types", "optic_manufacturers", "sellers", "optic_models",
           "thread_sizes", "light_manufacturers", "light_models", "accessory_categories",
-          "firearms", "photos", "documents", "accessories", "ammo", "work_records", "item_history"]
-MEDIA_SUBDIRS = ("photos", "documents")
+          "firearms", "photos", "documents", "accessories", "accessory_photos", "ammo", "work_records", "item_history"]
+MEDIA_SUBDIRS = ("photos", "documents", "accessories")
 
 
 class TransferError(ValueError):

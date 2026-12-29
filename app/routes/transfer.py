@@ -17,7 +17,7 @@ from ..web import flash, redirect, render
 router = APIRouter(prefix="/admin/transfer")
 
 LABELS = [("firearms", "Firearms"), ("photos", "Photos"), ("documents", "Documents"),
-          ("ammo", "Ammo entries"), ("accessories", "Accessories"),
+          ("ammo", "Ammo entries"), ("accessories", "Accessories"), ("accessory_photos", "Accessory photos"),
           ("manufacturers", "Manufacturers"), ("sellers", "Sellers")]
 
 

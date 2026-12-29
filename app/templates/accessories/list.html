@@ -103,13 +103,14 @@
 </form>
 {% with pg=pager %}{% include "_pager.html" %}{% endwith %}
 <table data-sortable="accessories">
-  <thead><tr><th class="selcol"><input type="checkbox" data-select-all="accessories" title="Select all separate accessories shown" aria-label="Select all shown"></th><th data-sort>Name</th><th data-sort>Category</th><th data-sort>Manufacturer</th><th data-sort>Model</th><th data-sort>Serial number</th><th data-sort="num">Qty</th><th data-sort="num">Cost</th><th data-sort>Location</th><th data-sort>Firearm</th><th data-sort>Notes</th><th class="row-actions"></th></tr></thead>
+  <thead><tr><th class="selcol"><input type="checkbox" data-select-all="accessories" title="Select all separate accessories shown" aria-label="Select all shown"></th><th class="c-thumb" aria-label="Photo"></th><th data-sort>Name</th><th data-sort>Category</th><th data-sort>Manufacturer</th><th data-sort>Model</th><th data-sort>Serial number</th><th data-sort="num">Qty</th><th data-sort="num">Cost</th><th data-sort>Location</th><th data-sort>Firearm</th><th data-sort>Notes</th><th class="row-actions"></th></tr></thead>
   <tbody>
   {% for kind, r in rows %}
   {% if kind == 'a' %}{% set a = r %}
   <tr id="acc-{{ a.id }}">
     <td class="selcol"><input type="checkbox" name="ids" value="{{ a.id }}" form="bulk-form" data-select="accessories" aria-label="Select {{ a.name }}"></td>
-    <td><strong>{{ a.name }}</strong></td>
+    {% set ph = a.list_photo %}<td class="c-thumb" style="width:84px"><a href="/accessories/{{ a.id }}" class="listthumb">{% if ph %}<img src="/media/{{ ph.thumb_path }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">📷</span>{% endif %}</a></td>
+    <td><a href="/accessories/{{ a.id }}"><strong>{{ a.name }}</strong></a></td>
     <td style="min-width:150px">{{ row_cat('/accessories/' ~ a.id ~ '/category', 'cat-' ~ a.id, a.category_id, '—') }}</td>
     <td>{{ a.manufacturer or '' }}</td>
     <td>{{ a.model or '' }}</td>
@@ -126,6 +127,7 @@
   {% else %}{% set m = r %}
   <tr id="m-{{ m.slot }}-{{ m.firearm.id }}">
     <td class="selcol"></td>
+    <td class="c-thumb" style="width:84px"><a href="/firearms/{{ m.firearm.id }}" class="listthumb" title="On {{ m.firearm.title }}"><span aria-hidden="true">🔭</span></a></td>
     <td><strong>{{ m.name }}</strong></td>
     <td style="min-width:150px">{{ row_cat('/accessories/mounted/' ~ m.firearm.id ~ '/' ~ m.slot, 'mcat-' ~ m.slot ~ '-' ~ m.firearm.id, m.category_id, '—') }}</td>
     <td>{{ m.manufacturer or '' }}</td>
@@ -139,10 +141,10 @@
     <td class="nowrap row-actions"><a class="btn small" href="/accessories/mounted/{{ m.firearm.id }}/{{ m.slot }}/edit?back={{ back_url|urlencode }}">Edit</a></td>
   </tr>
   {% endif %}
-  {% else %}<tr class="nosort"><td colspan="13" class="muted" style="text-align:center;padding:1rem">{{ ('Nothing matches “' ~ q ~ '”' ~ (' with these filters.' if (f_category or f_firearm or f_location or show != 'all') else '.')) if q else ('Nothing matches these filters.' if filtered else 'No accessories yet.') }}</td></tr>
+  {% else %}<tr class="nosort"><td colspan="14" class="muted" style="text-align:center;padding:1rem">{{ ('Nothing matches “' ~ q ~ '”' ~ (' with these filters.' if (f_category or f_firearm or f_location or show != 'all') else '.')) if q else ('Nothing matches these filters.' if filtered else 'No accessories yet.') }}</td></tr>
   {% endfor %}
   </tbody>
-  <tfoot><tr><td colspan="13">{{ item_count }} item{{ 's' if item_count != 1 }} shown. Cost of what’s shown (quantity × cost each): separate accessories {{ totals.separate|money or '$0.00' }} · sights &amp; lights on firearms {{ totals.mounted|money or '$0.00' }} · <strong style="color:var(--ink)">total accessories {{ (totals.separate + totals.mounted)|money or '$0.00' }}</strong>. Anything assigned to a firearm is included in that firearm’s total cost.</td></tr></tfoot>
+  <tfoot><tr><td colspan="14">{{ item_count }} item{{ 's' if item_count != 1 }} shown. Cost of what’s shown (quantity × cost each): separate accessories {{ totals.separate|money or '$0.00' }} · sights &amp; lights on firearms {{ totals.mounted|money or '$0.00' }} · <strong style="color:var(--ink)">total accessories {{ (totals.separate + totals.mounted)|money or '$0.00' }}</strong>. Anything assigned to a firearm is included in that firearm’s total cost.</td></tr></tfoot>
 </table>
 {% with pg=pager %}{% include "_pager.html" %}{% endwith %}
 </div>

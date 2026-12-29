@@ -398,5 +398,7 @@ def delete(request: Request, aid: int, db: Session = Depends(get_db)):
     if a:
         db.delete(a)
         db.commit()
+        from ..services import media
+        media.delete_accessory_media(aid)          # its own photos (a firearm's photos stay)
         flash(request, "Accessory deleted.")
     return redirect("/accessories")

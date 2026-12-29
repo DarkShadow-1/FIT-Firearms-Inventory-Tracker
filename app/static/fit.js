@@ -589,6 +589,11 @@
     if (/^\d+$/.test(sel.value)) window.location.href = "/firearms/" + encodeURIComponent(sel.value);
   }));
 
+  /* accessory page jump list (4.1) */
+  $$("select[data-jump-acc]").forEach(sel => sel.addEventListener("change", () => {
+    if (/^\d+$/.test(sel.value)) window.location.href = "/accessories/" + encodeURIComponent(sel.value);
+  }));
+
   /* Phone-sized screens: the Menu button opens and closes the menu (3.3). */
   document.addEventListener("click", e => {
     const btn = e.target.closest('[data-action="menu"]');
@@ -747,7 +752,8 @@
       slots.forEach(sl => body.append("slot" + sl.dataset.slot, sl.dataset.photo || ""));
       statusEl.textContent = "Saving…";
       try {
-        const r = await fetch(`/firearms/${fid}/datasheet-photos`, { method: "POST", body, headers: { "X-Requested-With": "fetch" } });
+        const url = slotsBox.dataset.saveUrl || `/firearms/${fid}/datasheet-photos`;   // 4.1: accessories too
+        const r = await fetch(url, { method: "POST", body, headers: { "X-Requested-With": "fetch" } });
         if (!r.ok) throw new Error(r.status);
         statusEl.textContent = "Saved ✓";
         setTimeout(() => { statusEl.textContent = ""; }, 2500);

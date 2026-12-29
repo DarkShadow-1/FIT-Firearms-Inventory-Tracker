@@ -242,6 +242,24 @@ def summary_html(firearms: list[Firearm]) -> str:
     return _html("pdf/summary.html", True, firearms=firearms, total=total)
 
 
+# ---- accessory datasheets (4.1) -----------------------------------------------------
+def accessory_title(a) -> str:
+    extra = " ".join(x for x in (a.manufacturer, a.model) if x)
+    return a.name + (f" - {extra}" if extra and extra.lower() not in a.name.lower() else "")
+
+
+def accessory_filename(a, no_price: bool) -> str:
+    return safe_filename("Accessory - " + accessory_title(a))[:150] + (" - NP" if no_price else "") + ".pdf"
+
+
+def accessory_datasheets(accessories, no_price: bool) -> bytes:
+    return _render("pdf/accessory_datasheet.html", accessories=accessories, no_price=no_price)
+
+
+def accessory_datasheets_html(accessories, no_price: bool) -> str:
+    return _html("pdf/accessory_datasheet.html", True, accessories=accessories, no_price=no_price)
+
+
 # ---- accessories list ---------------------------------------------------------------
 def accessories_title(category, label: str = "") -> str:
     return "Accessories" + (f" – {label}" if label else f" – {category}" if category else "")

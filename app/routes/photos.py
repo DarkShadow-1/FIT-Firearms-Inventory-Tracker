@@ -37,7 +37,7 @@ def media_file(rel: str):
     """Photos (originals, display copies, thumbnails) for the pages; replaces a plain file server."""
     root = media.settings.media_dir.resolve()
     path = (root / rel).resolve()
-    if not path.is_relative_to(root) or path.parts[len(root.parts):][:1] not in (("photos",), ("documents",)) \
+    if not path.is_relative_to(root) or path.parts[len(root.parts):][:1] not in (("photos",), ("documents",), ("accessories",)) \
             or not path.is_file():
         raise HTTPException(404)
     return _file_response(path)

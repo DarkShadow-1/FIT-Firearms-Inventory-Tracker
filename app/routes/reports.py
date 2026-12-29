@@ -34,7 +34,21 @@ REPORTS = [
     (8, "Accessories List",
      "All accessories – separate ones and each firearm's sight/scope and light/laser – grouped by "
      "category with subtotals, or just one category.", "accessories", False),
+    (9, "Individual Accessory Datasheets",
+     "Every accessory on its own Datasheet with its 3 photos and prices, one per page.", "acc_all", False),
+    (10, "Single Accessory Datasheet",
+     "Pick an accessory.", "acc_single", False),
+    (11, "Individual Accessory Datasheets w/No Price",
+     "Same as report 9 without prices.", "acc_all", True),
+    (12, "Single Accessory Datasheet w/No Price",
+     "Pick an accessory (no prices).", "acc_single", True),
 ]
+
+
+def _accessories_for_reports(db):
+    """Separate accessories, A–Z – leaving out those on sold firearms (like the firearm reports)."""
+    from ..routes.accessory_photos import accessory_order
+    return [a for a in accessory_order(db) if not (a.firearm and a.firearm.is_sold)]
 
 
 def _pdf(data: bytes, filename: str, download: bool) -> Response:
@@ -52,6 +66,8 @@ def reports_page(request: Request, db: Session = Depends(get_db)):
                                                    "count": len(active),
                                                    "fname": pdf.datasheet_filename,
                                                    "acc_categories": inventory.accessory_report_categories(db),
+                                                   "acc_choices": _accessories_for_reports(db),
+                                                   "acc_ds_name": pdf.accessory_filename,
                                                    "acc_fname": pdf.accessories_filename})
 
 
@@ -159,6 +175,44 @@ def accessories_print(category: str = "", show: str = "all", firearm: str = "", 
                       db: Session = Depends(get_db)):
     rows, cat, label = _acc_rows(db, category, show, firearm, location, q)
     return _html(pdf.accessories_html(rows, cat, label))
+
+
+# ---- accessory datasheets (reports 9-12, and the accessory page) ----------------------
+def _accessory(db, aid):
+    from ..models import Accessory
+    a = db.get(Accessory, aid)
+    if not a:
+        raise HTTPException(404)
+    return a
+
+
+@router.get("/reports/accessory/{aid}.pdf")
+def accessory_datasheet(aid: int, np: int = 0, dl: int = 0, db: Session = Depends(get_db)):
+    a = _accessory(db, aid)
+    return _pdf(pdf.accessory_datasheets([a], bool(np)), pdf.accessory_filename(a, bool(np)), bool(dl))
+
+
+@router.get("/reports/print/accessory/{aid}")
+def accessory_print(aid: int, np: int = 0, db: Session = Depends(get_db)):
+    return _html(pdf.accessory_datasheets_html([_accessory(db, aid)], bool(np)))
+
+
+@router.get("/reports/accessories-all.pdf")
+def accessories_all(np: int = 0, dl: int = 0, db: Session = Depends(get_db)):
+    items = _accessories_for_reports(db)
+    name = "Accessory Datasheets - All" + (" - NP" if np else "") + ".pdf"
+    data = pdf.accessory_datasheets(items, bool(np))
+    log_event(db, "export", f"{name} ({len(items)} accessories)")
+    db.commit()
+    return _pdf(data, name, bool(dl))
+
+
+@router.get("/reports/print/accessories-all")
+def accessories_all_print(np: int = 0, db: Session = Depends(get_db)):
+    items = _accessories_for_reports(db)
+    log_event(db, "print", f"Printed all accessory datasheets{' (no price)' if np else ''} ({len(items)} accessories)")
+    db.commit()
+    return _html(pdf.accessory_datasheets_html(items, bool(np)))
 
 
 # ---- data exports (include sold firearms) -----------------------------------
