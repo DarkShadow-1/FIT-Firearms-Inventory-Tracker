@@ -56,7 +56,11 @@ MEDIA_SUBDIRS = ("photos", "documents", "accessories")
 
 
 class TransferError(ValueError):
-    pass
+    """A problem with a Transfer file, worded for the person using FIT. `message` is the text to show –
+    always one FIT wrote, never an internal error (4.1: shown on the page by that name)."""
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
 
 
 def _tables():
@@ -178,8 +182,9 @@ def export_file(db: Session, password: str, out_path: Path) -> dict:
                         # photos are already compressed, so stored as-is
                         try:
                             plain = media.read_file(f)
-                        except media.MediaLocked as exc:
-                            raise TransferError(f"{f.name}: {exc}") from None
+                        except media.MediaLocked:
+                            raise TransferError(f"{f.name} is encrypted with a key this copy of FIT doesn't have, "
+                                                "so it can't be exported.") from None
                         z.writestr(zipfile.ZipInfo.from_file(f, "media/" + f.relative_to(settings.media_dir).as_posix()),
                                    plain, compress_type=zipfile.ZIP_STORED)
         with open(zpath, "rb") as src, open(out_path, "wb") as dst:
@@ -216,7 +221,9 @@ def open_file(src_path: Path, password: str, token: str) -> dict:
         raise
     except (zipfile.BadZipFile, KeyError, json.JSONDecodeError) as exc:
         shutil.rmtree(d, ignore_errors=True)
-        raise TransferError(f"The file is damaged ({exc}).") from exc
+        import logging
+        logging.getLogger("fit.transfer").warning("Transfer file can't be read: %s", exc)
+        raise TransferError("The file is damaged – it isn't a complete FIT transfer file.") from exc
     meta = data.get("meta") or {}
     if int(meta.get("format", 0)) > FORMAT_VERSION:
         shutil.rmtree(d, ignore_errors=True)

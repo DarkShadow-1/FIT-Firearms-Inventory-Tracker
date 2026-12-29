@@ -50,6 +50,13 @@ def kind_view(request: Request, slug: str, db: Session = Depends(get_db)):
     return render(request, "lists/kind.html", ctx)
 
 
+class ListInputError(ValueError):
+    """Something missing in a list form, worded for the person (4.1)."""
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
+
+
 def _extra(k, form) -> dict:
     out = {}
     if k.model in EXTRA_FIELDS:
@@ -59,7 +66,7 @@ def _extra(k, form) -> dict:
         col, _, pslug = PARENTS[k.model]
         pid = to_int(form.get("parent_id")) or to_int(form.get(col))
         if not pid:
-            raise ValueError(f"Pick the {KINDS[pslug].label} first.")
+            raise ListInputError(f"Pick the {KINDS[pslug].label} first.")
         out[col] = pid
     return out
 
@@ -110,8 +117,8 @@ async def quick_add(request: Request, slug: str, db: Session = Depends(get_db)):
         return JSONResponse({"error": "Enter a name."}, status_code=400)
     try:
         extra = _extra(k, form)
-    except ValueError as e:
-        return JSONResponse({"error": str(e)}, status_code=400)
+    except ListInputError as e:
+        return JSONResponse({"error": e.message}, status_code=400)
     obj = get_or_create(db, k.model, name, **extra)
     _set_extra(k, obj, extra, only_if_empty=True)
     db.commit()

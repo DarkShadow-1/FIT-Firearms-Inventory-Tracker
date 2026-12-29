@@ -108,7 +108,7 @@ with TestClient(app) as c:
     page = c.get("/accessories", params={"q": "pmag gun safe"}).text
     ok(f'acc-{mags[1].id}"' in page and f'acc-{mags[0].id}"' not in page, "search: every word must match (name + location)")
     page = c.get("/accessories", params={"q": "rd1"}).text
-    ok(page.count('<td><strong>Red dot</strong>') == 1, "search finds a serial number without its dash")
+    ok(page.count('<strong>Red dot</strong>') == 1, "search finds a serial number without its dash")
     ok("Nothing matches" in c.get("/accessories", params={"q": "zzzq"}).text, "search with no results")
 
     # printing / saving what's shown

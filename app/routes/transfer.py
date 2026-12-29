@@ -40,7 +40,7 @@ async def export(request: Request, background: BackgroundTasks, db: Session = De
         meta = transfer.export_file(db, pw, out)
     except transfer.TransferError as e:
         shutil.rmtree(tmp, ignore_errors=True)
-        return JSONResponse({"error": str(e)}, status_code=400)
+        return JSONResponse({"error": e.message}, status_code=400)
     from ..audit import log_event
     log_event(db, "transfer-export",
               f"Transfer file exported: {meta['counts'].get('firearms', 0)} firearms, "
@@ -68,7 +68,7 @@ async def upload(request: Request):
     try:
         transfer.open_file(src, pw, token)
     except transfer.TransferError as e:
-        flash(request, str(e), "error")
+        flash(request, e.message, "error")
         return redirect("/admin/transfer")
     finally:
         src.unlink(missing_ok=True)
@@ -80,7 +80,7 @@ def preview(request: Request, token: str, db: Session = Depends(get_db)):
     try:
         meta = transfer.staged_meta(token)
     except transfer.TransferError as e:
-        flash(request, str(e), "error")
+        flash(request, e.message, "error")
         return redirect("/admin/transfer")
     return render(request, "admin/transfer_preview.html", {
         "token": token, "meta": meta, "counts": transfer.current_counts(db),

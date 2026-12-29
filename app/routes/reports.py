@@ -34,11 +34,11 @@ REPORTS = [
     (8, "Accessories List",
      "All accessories – separate ones and each firearm's sight/scope and light/laser – grouped by "
      "category with subtotals, or just one category.", "accessories", False),
-    (9, "Individual Accessory Datasheets",
+    (9, "All Individual Accessory Datasheets",
      "Every accessory on its own Datasheet with its 3 photos and prices, one per page.", "acc_all", False),
     (10, "Single Accessory Datasheet",
      "Pick an accessory.", "acc_single", False),
-    (11, "Individual Accessory Datasheets w/No Price",
+    (11, "All Individual Accessory Datasheets w/No Price",
      "Same as report 9 without prices.", "acc_all", True),
     (12, "Single Accessory Datasheet w/No Price",
      "Pick an accessory (no prices).", "acc_single", True),

@@ -3,6 +3,7 @@ import re
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlparse
 from typing import Optional
 
 from fastapi import Request
@@ -115,10 +116,13 @@ def safe_path(url: str, default: str = "/") -> str:
     """Only a path on FIT itself ("/firearms?x#y"): never another site, including the "//host" and "/\\host"
     forms browsers treat as another site. Used for every redirect, so a "back" value from a form can't
     send the browser elsewhere (CodeQL: URL redirection)."""
-    url = (url or "").strip()
-    if not url.startswith("/") or url.startswith(("//", "/\\")) or any(c in url for c in "\r\n\t"):
+    url = (url or "").strip().replace("\\", "/")      # browsers read "\\" as "/"
+    if any(c in url for c in "\r\n\t"):
         return default
-    return url
+    # urlparse: "//host…" has a netloc, "https:…" a scheme – both would be another site
+    if not urlparse(url).netloc and not urlparse(url).scheme and url.startswith("/"):
+        return url
+    return default
 
 
 def redirect(url: str) -> RedirectResponse:

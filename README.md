@@ -27,10 +27,11 @@ Every edition has the same features and the same encryption, and data moves betw
 - **Photos and documents** – any number of photos per firearm (iPhone HEIC photos too; GPS location is
   removed), three chosen for the datasheet; receipts, manuals and certificates attached to each firearm.
 - **Sights / scopes, lights / lasers and accessories** – on a firearm or kept separately, with quantities,
-  costs, locations and a history of what was moved where.
+  costs, locations and a history of what was moved where. Each accessory has its own page with photos (its
+  own, or a firearm's photos it uses too), 3 datasheet photos and a datasheet of its own.
 - **Ammo** by caliber, brand, load and location, and **work performed** (gunsmithing, coatings…) with costs.
-- **Reports** – a datasheet per firearm (with or without prices), the complete inventory, a summary list,
-  an accessories list; print them or save PDFs. Export everything to Excel or CSV.
+- **Reports** – a datasheet per firearm and per accessory (with or without prices), the complete inventory,
+  a summary list, an accessories list; print them or save PDFs. Export everything to Excel or CSV.
 - **Search** across everything, a **dashboard** with totals by type, caliber and cost, editable
   **drop-down lists**, and an **audit log** of every change.
 - **Encryption** of the whole database, the serial numbers, photos, documents and backups.
