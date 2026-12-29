@@ -50,12 +50,30 @@ async def update(request: Request, aid: int, db: Session = Depends(get_db)):
     if not a:
         raise HTTPException(404)
     form = await request.form(max_files=20000, max_fields=20000)
-    if form.get("adjust"):
-        a.quantity = max(0, (a.quantity or 0) + (to_int(form.get("adjust")) or 0))
-    else:
-        _apply(a, form)
+    if "adjust" in form:
+        # Quick adjust only ever changes the count. An empty box or a word does nothing (it used to fall
+        # through to a full Save of a form that had no other fields, which blanked the whole entry).
+        n = to_int(form.get("adjust"))
+        if not n:
+            flash(request, "Type a number to add (or a negative number to subtract), then click Apply.", "error")
+            return redirect(f"/ammo#ammo-{aid}")
+        before = a.quantity or 0
+        a.quantity = max(0, before + n)
+        db.commit()
+        flash(request, f"{_label(a)}: {before:,} → {a.quantity:,} rounds.")
+        return redirect(f"/ammo#ammo-{aid}")
+    if "quantity" not in form:          # never save a form that doesn't carry the row's fields
+        flash(request, "Nothing was changed.", "error")
+        return redirect("/ammo")
+    _apply(a, form)
     db.commit()
-    return redirect("/ammo")
+    flash(request, f"{_label(a)} saved.")
+    return redirect(f"/ammo#ammo-{aid}")
+
+
+def _label(a: Ammo) -> str:
+    parts = [a.caliber.name if a.caliber else None, a.brand, a.load]
+    return " ".join(p for p in parts if p) or "Ammo entry"
 
 
 @router.post("/{aid}/delete")

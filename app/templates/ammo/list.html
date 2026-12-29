@@ -45,7 +45,7 @@
     <td class="nowrap"><form id="a{{ a.id }}" method="post" action="/ammo/{{ a.id }}" style="display:inline"><button class="small">Save</button></form>
       <form method="post" action="/ammo/{{ a.id }}/delete" style="display:inline" data-confirm="Delete this ammo entry?"><button class="small danger">✕</button></form></td>
     <td><form method="post" action="/ammo/{{ a.id }}" class="inline" style="gap:.25rem;flex-wrap:nowrap">
-      <input type="number" name="adjust" placeholder="±" style="width:80px" title="Use a negative number to subtract">
+      <input type="number" name="adjust" placeholder="±" step="1" required style="width:80px" title="Rounds to add – use a negative number to subtract">
       <button class="small">Apply</button></form></td>
   </tr>
   {% else %}<tr><td colspan="8" class="muted" style="text-align:center;padding:1rem">No ammo recorded yet.</td></tr>{% endfor %}
