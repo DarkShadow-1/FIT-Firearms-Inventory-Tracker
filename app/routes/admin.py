@@ -293,7 +293,18 @@ async def backup_folder(request: Request):
     if not folder:
         flash(request, "Choose a folder for backups.", "error")
         return redirect("/admin")
-    p = Path(folder).expanduser()
+    # The person picks any folder of their own (a NAS share, a USB drive, a cloud folder), so there is no
+    # fixed root to keep it inside – but it must be a full path, and not inside FIT's own data folder,
+    # which a backup is meant to survive.
+    p = Path(os.path.realpath(os.path.expanduser(folder)))
+    data = Path(os.path.realpath(settings.data_dir))
+    if "\x00" in folder or not Path(os.path.expanduser(folder)).is_absolute():
+        flash(request, "Type the folder's full path, e.g. D:\\Backups\\FIT or /Volumes/NAS/FIT – or use Choose….", "error")
+        return redirect("/admin")
+    if p == data or data in p.parents:
+        flash(request, "Choose a folder outside FIT's own data folder – a backup has to survive if that folder is lost.",
+              "error")
+        return redirect("/admin")
     try:
         p.mkdir(parents=True, exist_ok=True)
         test = p / ".fit-write-test"

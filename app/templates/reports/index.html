@@ -50,6 +50,22 @@
       <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/accessories.pdf?category={id}">Save as PDF…</button>
     </div>
 
+    {% elif kind == 'acc_all' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/accessories-all?np={{ npq }}" data-pdf="/reports/accessories-all.pdf?np={{ npq }}" data-filename="Accessory Datasheets - All{{ ' - NP' if np }}.pdf" {{ 'disabled' if not acc_choices }}>🖨 Print (one per page)</button>
+      <button class="primary" data-action="save" data-url="/reports/accessories-all.pdf?np={{ npq }}" data-filename="Accessory Datasheets - All{{ ' - NP' if np }}.pdf" {{ 'disabled' if not acc_choices }}>Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'acc_single' %}
+    <select id="pick{{ num }}" aria-label="Pick an accessory">
+      <option value="">Pick an accessory…</option>
+      {% for a in acc_choices %}<option value="{{ a.id }}" data-filename="{{ acc_ds_name(a, np) }}">{{ a.name }}{% if a.manufacturer or a.model %} – {{ a.manufacturer or '' }} {{ a.model or '' }}{% endif %}{% if a.firearm %} (on {{ a.firearm.record_number }}){% endif %}</option>{% endfor %}
+    </select>
+    <div class="actions">
+      <button data-action="print" data-pick="#pick{{ num }}" data-url="/reports/print/accessory/{id}?np={{ npq }}" data-pdf="/reports/accessory/{id}.pdf?np={{ npq }}">🖨 Print</button>
+      <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/accessory/{id}.pdf?np={{ npq }}">Save as PDF…</button>
+    </div>
+
     {% else %}
     <div class="actions">
       <button data-action="print" data-url="/reports/print/summary" data-pdf="/reports/summary.pdf" data-filename="Firearms Inventory Summary.pdf">🖨 Print</button>

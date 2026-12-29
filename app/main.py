@@ -12,7 +12,7 @@ from . import auth
 from .config import settings
 from .db import SessionLocal
 from .lookups import seed_defaults
-from .routes import (accessories, admin, ammo, bulk, dashboard, firearms, imports, lists, photos,
+from .routes import (accessories, accessory_photos, admin, ammo, bulk, dashboard, firearms, imports, lists, photos,
                      reports, transfer)
 from .routes import desktop as desktop_routes
 from .routes import help as help_routes
@@ -54,7 +54,7 @@ async def pdf_error(request, exc):
     return PlainTextResponse(f"Could not make the PDF: {exc}", status_code=503)
 
 for r in (auth.router, dashboard.router, firearms.router, photos.router, lists.router,
-          ammo.router, accessories.router, reports.router, imports.router, admin.router,
+          ammo.router, accessories.router, accessory_photos.router, reports.router, imports.router, admin.router,
           transfer.router, help_routes.router, search_routes.router, photos.media_router,
           bulk.router, desktop_routes.router):
     app.include_router(r)

@@ -133,6 +133,16 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% set acc_with_photos = f.accessories|selectattr('photos')|list %}
+  {% if acc_with_photos %}
+  <h3 style="margin-top:1.25rem">Photos of its accessories</h3>
+  {% for a in acc_with_photos %}
+  <div class="small" style="margin:.5rem 0 .3rem"><a href="/accessories/{{ a.id }}#photos"><strong>{{ a.name }}</strong></a>{% if a.manufacturer or a.model %} <span class="muted">{{ a.manufacturer or '' }} {{ a.model or '' }}</span>{% endif %}</div>
+  <div class="gallery acc-gallery">
+    {% for p in a.photos %}<figure><img src="/media/{{ p.thumb_path }}" data-full="/media/{{ p.display_path }}" data-original="/media/{{ p.path }}" data-caption="{{ a.name }}{{ ' – ' ~ p.caption if p.caption }}" alt="{{ a.name }}" loading="lazy">{% if p.datasheet_slot == 1 %}<span class="badge slotbadge">Main photo</span>{% endif %}</figure>{% endfor %}
+  </div>
+  {% endfor %}
+  {% endif %}
   <form method="post" enctype="multipart/form-data" action="/firearms/{{ f.id }}/photos" style="margin-top:1rem">
     <label class="dropzone"><strong>Drop photos here</strong> or click to choose – you can add many at once.
       <input type="file" name="photos" multiple accept="image/*,.heic,.heif" style="display:block;margin:.5rem auto 0">
@@ -171,9 +181,10 @@
   <div class="panel" id="accessories">
     <h3>Linked accessories</h3>
     {% if f.accessories %}<table>{% for a in f.accessories %}
-      <tr><td>{{ a.name }}{% if a.manufacturer or a.model %}<div class="small muted">{{ a.manufacturer or '' }} {{ a.model or '' }}</div>{% endif %}</td>
+      <tr><td><a href="/accessories/{{ a.id }}"><strong>{{ a.name }}</strong></a>{% if a.manufacturer or a.model %}<div class="small muted">{{ a.manufacturer or '' }} {{ a.model or '' }}</div>{% endif %}
+        {% if a.photos %}<div class="acc-photos">{% for p in a.photos[:6] %}<a href="/accessories/{{ a.id }}#photos" title="{{ p.caption or p.name }}"><img src="/media/{{ p.thumb_path }}" alt="{{ p.caption or p.name }}" loading="lazy"></a>{% endfor %}{% if a.photos|length > 6 %}<span class="small muted">+{{ a.photos|length - 6 }}</span>{% endif %}</div>{% endif %}</td>
       <td class="muted">{{ a.category_name }}{% if a.serial_number %}<div class="small">S/N {{ a.serial_number }}</div>{% endif %}</td><td class="num">{{ a.line_cost|money }}{% if a.qty > 1 %}<div class="small muted">{{ a.qty }} × {{ a.cost|money }}</div>{% endif %}</td>
-      <td class="right nowrap"><a class="btn small" href="/accessories/{{ a.id }}/edit?back=/firearms/{{ f.id }}">Edit</a>
+      <td class="right nowrap"><a class="btn small" href="/accessories/{{ a.id }}">Open</a> <a class="btn small" href="/accessories/{{ a.id }}/edit?back=/firearms/{{ f.id }}">Edit</a>
         <form method="post" action="/firearms/{{ f.id }}/accessories/{{ a.id }}/unlink" style="display:inline"><button class="small">Unlink</button></form></td></tr>
     {% endfor %}</table>{% else %}<p class="muted">None linked.</p>{% endif %}
     {% if loose_accessories %}

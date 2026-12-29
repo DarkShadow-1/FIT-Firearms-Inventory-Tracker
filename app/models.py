@@ -337,6 +337,65 @@ class Document(Base):
     firearm: Mapped[Firearm] = relationship(back_populates="documents")
 
 
+class AccessoryPhoto(Base):
+    """A photo of an accessory (4.1): either its own (uploaded on the accessory's page, stored under
+    media/accessories/<id>/) or one of a firearm's photos it uses as well (photo_id) – the same file,
+    not a copy, so it disappears from the accessory if the firearm's photo is deleted."""
+    __tablename__ = "accessory_photos"
+    __table_args__ = (UniqueConstraint("accessory_id", "datasheet_slot"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    accessory_id: Mapped[int] = mapped_column(ForeignKey("accessories.id", ondelete="CASCADE"))
+    photo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("photos.id", ondelete="CASCADE"))
+    original_name: Mapped[Optional[str]] = mapped_column(String(300))
+    own_path: Mapped[Optional[str]] = mapped_column("path", String(300))
+    own_display_path: Mapped[Optional[str]] = mapped_column("display_path", String(300))
+    own_thumb_path: Mapped[Optional[str]] = mapped_column("thumb_path", String(300))
+    own_caption: Mapped[Optional[str]] = mapped_column("caption", String(300))
+    datasheet_slot: Mapped[Optional[int]] = mapped_column(Integer)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    accessory: Mapped["Accessory"] = relationship(back_populates="photos")
+    photo: Mapped[Optional[Photo]] = relationship(lazy="joined")
+
+    @property
+    def borrowed(self) -> bool:
+        return self.photo_id is not None
+
+    # The same names as Photo, so templates, the PDF engine and rotating work with either.
+    @property
+    def path(self) -> str:
+        return self.photo.path if self.photo else self.own_path
+
+    @path.setter
+    def path(self, v):
+        self.own_path = v
+
+    @property
+    def display_path(self) -> str:
+        return self.photo.display_path if self.photo else self.own_display_path
+
+    @display_path.setter
+    def display_path(self, v):
+        self.own_display_path = v
+
+    @property
+    def thumb_path(self) -> str:
+        return self.photo.thumb_path if self.photo else self.own_thumb_path
+
+    @thumb_path.setter
+    def thumb_path(self, v):
+        self.own_thumb_path = v
+
+    @property
+    def caption(self) -> Optional[str]:
+        return self.own_caption if self.own_caption is not None or not self.photo else self.photo.caption
+
+    @property
+    def name(self) -> str:
+        return (self.photo.original_name if self.photo else self.original_name) or "photo"
+
+
 class AccessoryCategory(LookupMixin, Base):
     __tablename__ = "accessory_categories"
     __table_args__ = (UniqueConstraint("name"),)
@@ -361,6 +420,22 @@ class Accessory(Base):
     category: Mapped[Optional[AccessoryCategory]] = relationship(lazy="joined")
     location: Mapped[Optional[Location]] = relationship(lazy="joined")
     firearm: Mapped[Optional[Firearm]] = relationship(back_populates="accessories", lazy="joined")
+    photos: Mapped[list["AccessoryPhoto"]] = relationship(
+        back_populates="accessory", cascade="all, delete-orphan", lazy="selectin",
+        order_by="AccessoryPhoto.id")
+
+    def datasheet_photos(self) -> list[Optional["AccessoryPhoto"]]:
+        slots: list[Optional[AccessoryPhoto]] = [None, None, None]
+        for p in self.photos:
+            if p.datasheet_slot in (1, 2, 3):
+                slots[p.datasheet_slot - 1] = p
+        return slots
+
+    @property
+    def list_photo(self) -> Optional["AccessoryPhoto"]:
+        """The thumbnail for lists: Datasheet photo 1, else the first photo (4.1)."""
+        ds = self.datasheet_photos()
+        return ds[0] or next((p for p in ds if p), None) or (self.photos[0] if self.photos else None)
 
     @property
     def qty(self) -> int:

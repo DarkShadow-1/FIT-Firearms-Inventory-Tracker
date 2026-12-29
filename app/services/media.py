@@ -124,7 +124,7 @@ def encrypt_all_media() -> int:
     if not encryption_on():
         return 0
     done = failed = 0
-    for sub in ("photos", "documents"):
+    for sub in ("photos", "documents", "accessories"):
         root = settings.media_dir / sub
         if not root.exists():
             continue
@@ -143,7 +143,7 @@ def encrypt_all_media() -> int:
             except Exception as exc:  # noqa: BLE001
                 failed += 1
                 log.error("Could not encrypt %s: %s", f.name, exc)
-    for sub in ("photos", "documents"):            # leftovers of an interrupted write
+    for sub in ("photos", "documents", "accessories"):   # leftovers of an interrupted write
         root = settings.media_dir / sub
         if root.exists():
             for f in root.rglob("*.writing"):
@@ -301,6 +301,24 @@ def abs_path(rel: str) -> Path:
 
 
 def save_photo(firearm: Firearm, filename: str, data: bytes) -> Photo:
+    rel = _store_photo(settings.media_dir / "photos" / str(firearm.id), filename, data)
+    return Photo(firearm_id=firearm.id, original_name=Path(filename).name[:300],
+                 path=rel[0], display_path=rel[1], thumb_path=rel[2])
+
+
+def save_accessory_photo(accessory, filename: str, data: bytes):
+    """An accessory's own photo (4.1), stored like a firearm's under media/accessories/<id>/."""
+    from ..models import AccessoryPhoto
+    rel = _store_photo(settings.media_dir / "accessories" / str(accessory.id), filename, data)
+    return AccessoryPhoto(accessory_id=accessory.id, original_name=Path(filename).name[:300],
+                          own_path=rel[0], own_display_path=rel[1], own_thumb_path=rel[2])
+
+
+def delete_accessory_media(accessory_id: int) -> None:
+    shutil.rmtree(settings.media_dir / "accessories" / str(accessory_id), ignore_errors=True)
+
+
+def _store_photo(folder: Path, filename: str, data: bytes) -> tuple[str, str, str]:
     ext = Path(filename).suffix.lower()
     if ext not in PHOTO_EXTS:
         raise PhotoError(f"{filename}: not a supported photo type")
@@ -311,7 +329,6 @@ def save_photo(firearm: Firearm, filename: str, data: bytes) -> Photo:
     except Exception as exc:  # noqa: BLE001
         raise PhotoError(f"{filename}: could not read image ({exc})") from exc
 
-    folder = settings.media_dir / "photos" / str(firearm.id)
     folder.mkdir(parents=True, exist_ok=True)
     key = uuid.uuid4().hex[:12]
 
@@ -327,8 +344,7 @@ def save_photo(firearm: Firearm, filename: str, data: bytes) -> Photo:
         save_image(img.convert("RGB"), full, "JPEG", quality=92, exif=exif.tobytes())
 
     display, thumb = _write_copies(img, folder, key)
-    return Photo(firearm_id=firearm.id, original_name=Path(filename).name[:300],
-                 path=_rel(full), display_path=_rel(display), thumb_path=_rel(thumb))
+    return _rel(full), _rel(display), _rel(thumb)
 
 
 # ---------------------------------------------------------------- rotate
@@ -437,6 +453,6 @@ def delete_firearm_media(firearm_id: int) -> None:
 
 
 def wipe_all_media() -> None:
-    for sub in ("photos", "documents"):
+    for sub in ("photos", "documents", "accessories"):
         shutil.rmtree(settings.media_dir / sub, ignore_errors=True)
         (settings.media_dir / sub).mkdir(parents=True, exist_ok=True)

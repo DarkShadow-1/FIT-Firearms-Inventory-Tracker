@@ -23,7 +23,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..lookups import seed_defaults
 from ..models import (
-    Accessory, AccessoryCategory, Action, Ammo, AppMeta, Caliber, Document, Finish, Firearm, GripMaterial,
+    Accessory, AccessoryCategory, AccessoryPhoto, Action, Ammo, AppMeta, Caliber, Document, Finish, Firearm, GripMaterial,
     LightManufacturer, LightModel, Location, Manufacturer, OpticManufacturer, OpticModel, Photo,
     Seller, SightType, Style, ThreadSize,
 )
@@ -245,7 +245,7 @@ def _raw_desktop_copy(stamp: str) -> Path:
                        + ("The database is encrypted with this computer's database key, so it only opens "
                           "in FIT on this computer.\n" if DB_KEY else "")
                        + "To use it, replace fit.db in FIT's data folder with this one (FIT closed).\n")
-            for sub in ("photos", "documents"):
+            for sub in ("photos", "documents", "accessories"):
                 root = settings.media_dir / sub
                 if root.exists():
                     for f in root.rglob("*"):
@@ -542,7 +542,7 @@ def restore(path: Path) -> None:
         transfer.apply(db, token)
 
 
-DATA_TABLES = [Photo, Document, Accessory, AccessoryCategory, Ammo, Firearm, OpticModel, OpticManufacturer,
+DATA_TABLES = [AccessoryPhoto, Photo, Document, Accessory, AccessoryCategory, Ammo, Firearm, OpticModel, OpticManufacturer,
                LightModel, LightManufacturer, ThreadSize, Seller, SightType, Location,
                GripMaterial, Action, Caliber, Finish, Manufacturer, Style]
 

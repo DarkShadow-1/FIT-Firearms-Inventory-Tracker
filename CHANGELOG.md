@@ -3,6 +3,41 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.1.0 – 2026-12-28
+
+### Added
+- **A page for every accessory.** Click an accessory's name (or thumbnail) on the Accessories list, or
+  **Open** next to it on its firearm's page. Like the firearm page it has **◀ Prev / Next ▶** and a
+  drop-down to jump to any accessory (A–Z, as on the list), its details, Edit, Split, Install on firearm,
+  its datasheet with or without prices, and its change history.
+- **Accessory photos.** Upload photos on the accessory's page (iPhone HEIC too; the location is removed and
+  they're encrypted like firearm photos), turn them, add captions – or **Use a firearm's photos**: tick
+  photos already on any firearm and the accessory uses them too, without making copies. *Remove* takes a
+  firearm's photo off the accessory only; the firearm keeps it.
+- **3 datasheet photos per accessory**, chosen by dragging photos into boxes 1–3 as for firearms. Photo 1 is
+  the accessory's **thumbnail on the Accessories list**.
+- **Photos of a firearm's accessories on the firearm page**, under the firearm's own photos (click one to
+  see it large), and small thumbnails in its list of linked accessories.
+- **Accessory datasheets**, laid out like the firearm datasheet: the 3 photos, the details, the price each
+  and the total, and notes. New reports: **9** All Individual Accessory Datasheets, **10** Single Accessory
+  Datasheet, **11** All Individual Accessory Datasheets w/No Price, **12** Single Accessory Datasheet w/No
+  Price. Reports 9 and 11 leave out accessories on sold firearms, like the firearm reports.
+- Transfer files and backups carry the accessory photos; *Reset database* clears them.
+
+### Security (the rest of GitHub's code scanning findings)
+- Redirects are checked with Python's own URL parser as well, so any address that names another site
+  (`//host`, `\\host`, `https:…`, `javascript:…`) is replaced by FIT's home page.
+- Messages shown for a damaged Transfer file or a missing list choice are always FIT's own wording, never
+  the text of an internal error (those go to `fit.log`).
+- The backup folder (apps) must be a full path, and can't be inside FIT's own data folder – a backup has to
+  survive losing that folder.
+
+### Not changed, on purpose
+- Code scanning's "weak hash" note on the desktop key check is about a random 256-bit key, not a password;
+  changing it would stop existing apps reading their serial numbers. The Android note about error messages
+  is FIT's own message shown in FIT's own window.
+- Pillow's ImageMath advisory still has no fixed version, and FIT doesn't use ImageMath.
+
 ## 4.0.1 – 2026-12-27
 
 ### Fixed (from GitHub's code scanning)
