@@ -64,6 +64,14 @@ def list_backups() -> list[Path]:
     return sorted(files, key=lambda p: p.name, reverse=True)
 
 
+def fit_files() -> list[Path]:
+    """Every .fit file directly in the backup folder (what Admin → Restore may open)."""
+    d = settings.backup_dir
+    if not d.is_dir():
+        return []
+    return [f for f in d.iterdir() if f.suffix == ".fit" and f.is_file()]
+
+
 STALE_DAYS = 3          # red warning when a backup is this many days later than its schedule
 
 

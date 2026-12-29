@@ -3,6 +3,12 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.1.2 – 2026-12-29
+
+### Security
+- **Admin → Restore** now opens a backup only by finding it in the backup folder's own list of `.fit` files;
+  any other name sent to it is refused. (Code scanning alerts #13 and #14. The screen works as before.)
+
 ## 4.1.1 – 2026-12-28
 
 ### Updated
