@@ -37,8 +37,8 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -137,7 +137,7 @@ jobs:
         shell: pwsh
         run: pwsh desktop/test_window.ps1 -Exe dist\FIT\FIT.exe -Installer "dist\FIT-Setup-${{ steps.ver.outputs.version }}.exe"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/FIT-Setup-${{ steps.ver.outputs.version }}.exe
@@ -151,8 +151,8 @@ jobs:
     env:
       MSYS2_PREFIX: "C:/temp/msys64/clangarm64"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           architecture: arm64
@@ -166,7 +166,7 @@ jobs:
       # x64 – libheif with the libde265 decoder only (no x265 encoder, so no GPL code).
       - name: pi-heif for ARM64 (cached)
         id: heif
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: wheelhouse
           key: pi-heif-1.4.0-win-arm64-cp313-v1
@@ -278,7 +278,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python desktop/test_browser_mode.py dist\FIT\FIT.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-arm64
           path: dist/FIT-Setup-*-arm64.exe
@@ -302,7 +302,7 @@ jobs:
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: ver
         run: echo "version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)" >> "$GITHUB_OUTPUT"
 
@@ -318,7 +318,7 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.need.outputs.build == 'true'
         with:
           python-version: "3.13"
@@ -338,7 +338,7 @@ jobs:
       - name: Intel wheels (cached)
         id: wheels
         if: steps.need.outputs.build == 'true' && matrix.name == 'intel'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: wheelhouse
           key: mac-intel-cryptography-51.0.1-argon2b-26.2.0-${{ steps.ossl.outputs.tag }}-py313-v1
@@ -447,7 +447,7 @@ jobs:
           hdiutil create -volname "FIT $v" -srcfolder dmg -ov -format UDZO "dist/FIT-$v-mac-${{ matrix.name }}.dmg"
           ls -la dist/*.dmg
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.need.outputs.build == 'true'
         with:
           name: mac-${{ matrix.name }}
@@ -470,8 +470,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -537,7 +537,7 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: bash desktop/with_keyring.sh python desktop/test_browser_mode.py "dist/FIT-${{ steps.ver.outputs.version }}-linux-${{ matrix.arch }}.AppImage"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/FIT-*-linux-${{ matrix.arch }}.AppImage
@@ -555,8 +555,19 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4          # CHANGELOG.md, for the release notes
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7          # CHANGELOG.md, for the release notes
+      # A version is released once: merging a change without raising __version__ (e.g. a Dependabot
+      # pull request on its own) must not replace the downloads people already have under that number.
+      - name: Stop if this version is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.windows.outputs.version }}
+        run: |
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::FIT $V is already released. Raise __version__ in app/__init__.py and add a CHANGELOG entry to make a new release – nothing was changed."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
         with:
           path: all
           merge-multiple: true
