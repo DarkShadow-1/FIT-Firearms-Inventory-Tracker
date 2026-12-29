@@ -3,6 +3,16 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.1.3 – 2026-12-29
+
+### Fixed
+- **Ammo → Quick adjust:** clicking **Apply** with the ± box empty (or with something that isn't a number)
+  blanked that ammo entry – its caliber, brand, load, quantity, location and notes. Apply now only ever
+  changes the count; with nothing typed it changes nothing and says to type a number. FIT also confirms
+  each change (e.g. "9mm Federal 124gr FMJ: 100 → 70 rounds") and keeps you at that row.
+- If an entry was blanked by this, set its details again and click **Save** – or restore the last backup
+  from before it happened.
+
 ## 4.1.2 – 2026-12-29
 
 ### Security
