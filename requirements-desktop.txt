@@ -1,9 +1,9 @@
 # Desktop apps (Windows, macOS, Linux). PDFs are made by FIT's own engine (Chrome headless shell) or Edge/Chrome,
 # so no WeasyPrint/Pango.
-fastapi==0.168.1
+fastapi==0.168.4
 uvicorn==0.58.0
 jinja2==3.1.6
-python-multipart==0.0.34
+python-multipart==0.0.37
 itsdangerous==2.2.0
 sqlalchemy==2.1.10
 alembic==1.20.1

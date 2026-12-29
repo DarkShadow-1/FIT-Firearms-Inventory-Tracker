@@ -3,6 +3,18 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.1.1 – 2026-12-28
+
+### Updated
+- FastAPI 0.168.4 and python-multipart 0.0.37 (the web framework and its form reader), from Dependabot.
+- The GitHub build tools (checkout, setup-python, setup-java, cache, upload/download-artifact, Gradle,
+  Docker build actions) to their current versions, from Dependabot.
+
+### Changed
+- **A version number is released only once.** If a change is merged without raising FIT's version (for
+  example a Dependabot update on its own), the build now stops with a clear message instead of replacing
+  the downloads and the Docker image people already have under that number.
+
 ## 4.1.0 – 2026-12-28
 
 ### Added

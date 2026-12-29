@@ -25,11 +25,11 @@ jobs:
       matrix:
         arch: [arm64_v8a, x86_64]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -47,7 +47,7 @@ jobs:
           echo "OpenSSL $ossl, libjpeg-turbo $jpeg, libffi $ffi, NDK $ANDROID_NDK_LATEST_HOME"
       - name: Wheels (cached)
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: android/wheels/${{ matrix.arch }}
           key: android-wheels-${{ matrix.arch }}-${{ hashFiles('requirements-desktop.txt', 'android/build-wheels.sh', 'android/patch_sources.py', 'android/build-rust-wheel.sh') }}-${{ steps.v.outputs.ossl }}-${{ steps.v.outputs.jpeg }}-${{ steps.v.outputs.ffi }}-${{ steps.v.outputs.webp }}-v1
@@ -71,7 +71,7 @@ jobs:
           for w in android/wheels/${{ matrix.arch }}/*.whl; do
             python -m zipfile -l "$w" | grep -E '\.so' || true
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.arch }}
           path: android/wheels/${{ matrix.arch }}/*.whl
@@ -81,18 +81,18 @@ jobs:
     needs: wheels
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"     # Chaquopy's build Python: must match the app's Python
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.14.3"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: wheels-*
           path: android/wheels
@@ -135,7 +135,7 @@ jobs:
           v=$(grep -oE '__version__ = "[^"]+"' app/__init__.py | cut -d'"' -f2)
           echo "APK_NAME=FIT-$v-android-test-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
           cp android/app/build/outputs/apk/debug/app-debug.apk "FIT-$v-android-test-$GITHUB_RUN_NUMBER.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.APK_NAME }}
           path: ${{ env.APK_NAME }}.apk
@@ -149,12 +149,12 @@ jobs:
           "$bt/apksigner" verify --print-certs "release/FIT-$v-android.apk" | tee release/cert.txt
           grep -q "CN=FIT - Firearms Inventory Tracker" release/cert.txt || { echo "not signed with the release key"; exit 1; }
           rm release/cert.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: env.FIT_RELEASE_KEYSTORE != ''
         with:
           name: android
           path: release/*.apk
-      - uses: actions/upload-artifact@v4       # the same file under a fixed name, for the emulator job
+      - uses: actions/upload-artifact@v7       # the same file under a fixed name, for the emulator job
         with:
           name: fit-android-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -164,13 +164,13 @@ jobs:
     needs: apk
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: fit-android-test-apk
           path: apk
       - name: Release APK (if built)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: android
@@ -190,7 +190,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           script: bash android/emulator_test.sh apk/app-debug.apk emulator-out "$(ls release-apk/*.apk 2>/dev/null | head -1)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: emulator-results
