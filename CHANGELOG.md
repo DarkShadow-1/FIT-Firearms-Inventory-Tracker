@@ -3,6 +3,14 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.2.1 – 2026-12-29
+
+### Fixed
+- **Android:** on the first start after installing or updating, FIT could fail to start ("FIT did not
+  start") if Android restarted the screen in those first seconds – for example when the tablet was rotated –
+  because two starts unpacked FIT's code at the same time. Starts now take turns; the second one uses what the
+  first unpacked. (Opening FIT again always worked around it.)
+
 ## 4.2.0 – 2026-12-29
 
 ### Added

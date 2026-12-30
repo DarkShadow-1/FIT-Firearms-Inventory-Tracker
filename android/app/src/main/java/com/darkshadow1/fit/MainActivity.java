@@ -158,8 +158,13 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 forgetSignIn();
-                File src = unpackSource();
-                if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
+                File src;
+                // One start at a time: if Android recreates this screen while FIT is starting (e.g. the
+                // tablet is rotated), the second start waits and then uses the code the first unpacked.
+                synchronized (STARTUP) {
+                    src = unpackSource();
+                    if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+                }
                 File docs = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
                 PyObject link = Python.getInstance().getModule("fit_android").callAttr(
                         "start", src.getPath(), new File(getFilesDir(), "FIT").getPath(),
@@ -419,7 +424,10 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------------------------------
-    /** FIT's code (assets/fit-src.zip) as real files, unpacked again whenever the app is updated. */
+    private static final Object STARTUP = new Object();
+
+    /** FIT's code (assets/fit-src.zip) as real files, unpacked again whenever the app is updated.
+     *  Called only while holding STARTUP (4.2.1: two starts at once used to undo each other's unpacking). */
     private File unpackSource() throws Exception {
         PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
         File base = new File(getFilesDir(), "fit-src");
@@ -427,7 +435,7 @@ public class MainActivity extends Activity {
         File done = new File(dir, ".unpacked");
         if (done.exists()) return dir;
         deleteTree(base);
-        if (!dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        if (!dir.mkdirs() && !dir.isDirectory()) throw new IOException("Cannot create " + dir);
         String root = dir.getCanonicalPath() + File.separator;
         byte[] buf = new byte[65536];
         try (InputStream in = getAssets().open("fit-src.zip");
