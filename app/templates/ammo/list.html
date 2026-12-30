@@ -1,6 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Ammo{% include "_quickadd.html" %}
-{% endblock %}
+{% block title %}Ammo{% endblock %}
 {% macro cal_select(form_id, sel) -%}
 <select {% if form_id %}form="{{ form_id }}"{% endif %} name="caliber_id"><option value="">—</option>
   {% for c in calibers %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
@@ -33,31 +32,53 @@
   </form>
 </div>
 
+<form class="panel inline" method="get" action="/ammo" id="ammo-filter">
+  <div class="field"><label for="ammo-q">Search</label>
+    <input type="search" name="q" id="ammo-q" data-live-search value="{{ q }}" placeholder="Caliber, brand, load, notes…"
+      autocomplete="off" style="width:220px"></div>
+  {% macro fsel(name, label, rows, sel, blank) -%}
+  <div class="field"><label>{{ label }}</label>
+    <select name="{{ name }}" data-autosubmit>
+      <option value="">{{ blank }}</option>
+      <option value="none" {{ 'selected' if sel == 'none' }}>(none)</option>
+      {% for c in rows %}<option value="{{ c.id }}" {{ 'selected' if c.id|string == sel }}>{{ c.name }}</option>{% endfor %}
+    </select></div>
+  {%- endmacro %}
+  {{ fsel("caliber", "Caliber / Gauge", filter_calibers, f_caliber, "All calibers") }}
+  {{ fsel("brand", "Brand", filter_brands, f_brand, "All brands") }}
+  {{ fsel("load", "Load", filter_loads, f_load, "All loads") }}
+  {{ fsel("location", "Location", filter_locations, f_location, "All locations") }}
+  <noscript><button type="submit">Apply</button></noscript>
+  {% if filtered %}<a class="btn" href="/ammo" style="align-self:flex-end">Clear filters</a>{% endif %}
+  <div class="muted small" style="align-self:flex-end;margin-left:auto">Showing {{ items|length }} of {{ count_all }}</div>
+</form>
+
 {% if totals %}
 <div class="grid g4">{% for name, n in totals.items() %}<div class="panel stat"><div class="n">{{ "{:,}".format(n) }}</div><div class="l">{{ name }}</div></div>{% endfor %}</div>
 {% endif %}
 
 <div class="panel tablewrap" style="padding:0">
-<table>
-  <thead><tr><th>Caliber</th><th>Brand</th><th>Load</th><th>Qty</th><th>Location</th><th>Notes</th><th></th><th>Quick adjust</th></tr></thead>
+<table data-sortable="ammo">
+  <thead><tr><th data-sort>Caliber</th><th data-sort>Brand</th><th data-sort>Load</th><th data-sort="num">Qty</th><th data-sort>Location</th><th data-sort>Notes</th><th></th><th>Quick adjust</th></tr></thead>
   <tbody>
   {% for a in items %}
   <tr id="ammo-{{ a.id }}">
     <td>{{ cal_select('a' ~ a.id, a.caliber_id) }}</td>
     <td>{{ list_select('a' ~ a.id, "brand_id", brands, a.brand_id, "ammo-brands", "Ammo Brand", "brand_" ~ a.id) }}</td>
     <td>{{ list_select('a' ~ a.id, "load_id", loads, a.load_id, "ammo-loads", "Ammo Load (grain / type)", "load_" ~ a.id) }}</td>
-    <td style="width:90px"><input form="a{{ a.id }}" type="number" name="quantity" min="0" value="{{ a.quantity }}"></td>
+    <td style="width:90px" data-sort-value="{{ a.quantity or 0 }}"><input form="a{{ a.id }}" type="number" name="quantity" min="0" value="{{ a.quantity }}"></td>
     <td>{{ loc_select('a' ~ a.id, a.location_id) }}</td>
     <td><input form="a{{ a.id }}" type="text" name="notes" value="{{ a.notes or '' }}"></td>
-    <td class="nowrap"><form id="a{{ a.id }}" method="post" action="/ammo/{{ a.id }}" style="display:inline"><button class="small">Save</button></form>
-      <form method="post" action="/ammo/{{ a.id }}/delete" style="display:inline" data-confirm="Delete this ammo entry?"><button class="small danger">✕</button></form></td>
-    <td><form method="post" action="/ammo/{{ a.id }}" class="inline" style="gap:.25rem;flex-wrap:nowrap">
+    <td class="nowrap"><form id="a{{ a.id }}" method="post" action="/ammo/{{ a.id }}" style="display:inline"><input type="hidden" name="back" value="{{ back_url }}"><button class="small">Save</button></form>
+      <form method="post" action="/ammo/{{ a.id }}/delete" style="display:inline" data-confirm="Delete this ammo entry?"><input type="hidden" name="back" value="{{ back_url }}"><button class="small danger">✕</button></form></td>
+    <td><form method="post" action="/ammo/{{ a.id }}" class="inline" style="gap:.25rem;flex-wrap:nowrap"><input type="hidden" name="back" value="{{ back_url }}">
       <input type="number" name="adjust" placeholder="±" step="1" required style="width:80px" title="Rounds to add – use a negative number to subtract">
       <button class="small">Apply</button></form></td>
   </tr>
-  {% else %}<tr><td colspan="8" class="muted" style="text-align:center;padding:1rem">No ammo recorded yet.</td></tr>{% endfor %}
+  {% else %}<tr class="nosort"><td colspan="8" class="muted" style="text-align:center;padding:1rem">{{ 'No ammo matches these filters.' if filtered else 'No ammo recorded yet.' }}</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>
+{% if items|length > 1 %}<p class="small muted wide-only">Click a column heading to sort by it (click again to reverse).</p>{% endif %}
 {% include "_quickadd.html" %}
 {% endblock %}
