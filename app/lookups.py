@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .models import (
-    AccessoryCategory, Action, AppMeta, Base, Caliber, Finish, GripMaterial, LightManufacturer, LightModel, Location,
+    AccessoryCategory, Action, AmmoBrand, AmmoLoad, AppMeta, Base, Caliber, Finish, GripMaterial, LightManufacturer, LightModel, Location,
     Manufacturer, OpticManufacturer, OpticModel, Seller, SightType, Style, ThreadSize,
 )
 
@@ -39,6 +39,8 @@ KINDS: dict[str, LookupKind] = {k.slug: k for k in [
     LookupKind("light-models", LightModel, "Light / Laser Model", "Light/Laser Model"),
     LookupKind("accessory-categories", AccessoryCategory, "Accessory Category",
                "Accessory Category"),
+    LookupKind("ammo-brands", AmmoBrand, "Ammo Brand", "Ammo Brand"),
+    LookupKind("ammo-loads", AmmoLoad, "Ammo Load (grain / type)", "Ammo Load"),
 ]}
 
 # Child list -> (parent id column, parent model, parent slug)

@@ -51,7 +51,7 @@ EXTENSION = ".fit"
 TABLES = ["styles", "manufacturers", "finishes", "calibers", "actions", "grip_materials",
           "locations", "sight_types", "optic_manufacturers", "sellers", "optic_models",
           "thread_sizes", "light_manufacturers", "light_models", "accessory_categories",
-          "firearms", "photos", "documents", "accessories", "accessory_photos", "ammo", "work_records", "item_history"]
+          "ammo_brands", "ammo_loads", "firearms", "photos", "documents", "accessories", "accessory_photos", "ammo", "work_records", "item_history"]
 MEDIA_SUBDIRS = ("photos", "documents", "accessories")
 
 
@@ -262,8 +262,28 @@ def _convert(table, row: dict) -> dict:
     return out
 
 
+def _text_to_list(rows: list, field: str, id_field: str, lists: list) -> None:
+    """Move a free-text column of older files into a drop-down list (matched without regard to case)."""
+    by_name = {c["name"].lower(): c["id"] for c in lists}
+    next_id = max([c["id"] for c in lists] or [0]) + 1
+    for r in rows:
+        name = " ".join(str(r.pop(field, "") or "").split())
+        if not name or r.get(id_field) is not None:
+            continue
+        if name.lower() not in by_name:
+            lists.append({"id": next_id, "name": name, "active": True, "sort_order": 0})
+            by_name[name.lower()] = next_id
+            next_id += 1
+        r[id_field] = by_name[name.lower()]
+
+
 def _upgrade_old_rows(data: dict) -> None:
-    """Files from FIT 1.4 and older store an accessory's category as text."""
+    """Older files store some list values as text: ammo brand and load (before FIT 4.2), and an
+    accessory's category (FIT 1.4 and older)."""
+    ammo = data["tables"].get("ammo", [])
+    if any("brand" in r or "load" in r for r in ammo):
+        _text_to_list(ammo, "brand", "brand_id", data["tables"].setdefault("ammo_brands", []))
+        _text_to_list(ammo, "load", "load_id", data["tables"].setdefault("ammo_loads", []))
     acc = data["tables"].get("accessories", [])
     if not any("category" in r and "category_id" not in r for r in acc):
         return

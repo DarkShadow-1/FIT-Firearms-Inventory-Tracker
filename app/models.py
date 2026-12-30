@@ -463,19 +463,41 @@ class Accessory(Base):
         return text
 
 
+class AmmoBrand(LookupMixin, Base):
+    __tablename__ = "ammo_brands"
+    __table_args__ = (UniqueConstraint("name"),)
+
+
+class AmmoLoad(LookupMixin, Base):
+    """Load (grain / type), e.g. 124gr FMJ."""
+    __tablename__ = "ammo_loads"
+    __table_args__ = (UniqueConstraint("name"),)
+
+
 class Ammo(Base):
     __tablename__ = "ammo"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     caliber_id: Mapped[Optional[int]] = mapped_column(ForeignKey("calibers.id"))
-    brand: Mapped[Optional[str]] = mapped_column(String(200))
-    load: Mapped[Optional[str]] = mapped_column(String(200))
+    brand_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ammo_brands.id"))
+    load_id: Mapped[Optional[int]] = mapped_column(ForeignKey("ammo_loads.id"))
     quantity: Mapped[int] = mapped_column(Integer, default=0)
     location_id: Mapped[Optional[int]] = mapped_column(ForeignKey("locations.id"))
     notes: Mapped[Optional[str]] = mapped_column(Text)
 
     caliber: Mapped[Optional[Caliber]] = relationship(lazy="joined")
     location: Mapped[Optional[Location]] = relationship(lazy="joined")
+    brand_item: Mapped[Optional[AmmoBrand]] = relationship(lazy="joined")
+    load_item: Mapped[Optional[AmmoLoad]] = relationship(lazy="joined")
+
+    # Names, for the spreadsheet export, search and the audit log (4.2: brand and load are lists).
+    @property
+    def brand(self) -> Optional[str]:
+        return self.brand_item.name if self.brand_item else None
+
+    @property
+    def load(self) -> Optional[str]:
+        return self.load_item.name if self.load_item else None
 
 
 # --------------------------------------------------------------------------

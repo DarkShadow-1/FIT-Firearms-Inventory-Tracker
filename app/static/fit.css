@@ -110,6 +110,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bor
 .field { margin-bottom: .75rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 1rem; }
 .fields .wide { grid-column: 1 / -1; }
+/* Ammo → Add: fields side by side, Notes grows to fill the rest of its line */
+.fields.fill-last { display: flex; flex-wrap: wrap; }
+.fields.fill-last > .field { flex: 0 1 230px; min-width: 0; }
+.fields.fill-last > .field.grow { flex: 1 1 230px; }
+.fields.fill-last select, .fields.fill-last input { width: 100%; }
 .check { display: flex; align-items: center; gap: .4rem; color: var(--ink); font-size: .95rem; }
 fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem 1rem .25rem;
   margin: 0 0 1rem; background: var(--panel); }

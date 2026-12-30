@@ -3,6 +3,20 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.2.0 – 2026-12-29
+
+### Added
+- **Ammo brands and loads are drop-down lists.** Two new lists, *Ammo Brand* and *Ammo Load (grain / type)*,
+  are on the Lists page. On the Ammo page, Brand and Load are drop-downs – on the Add form and on every row –
+  with **+ Add new…** to add an entry on the spot, and **Edit brands** / **Edit loads** buttons. As with the
+  other lists, an entry can be renamed (every ammo entry using it follows), ordered, hidden or merged.
+- **Your existing brands and loads are added to the lists automatically** when FIT updates: each different
+  name becomes one entry (spelled the same apart from capitals or spaces = one entry), and every ammo entry
+  keeps its brand and load. Transfer files and backups from older FIT versions are converted the same way.
+
+### Changed
+- On **Ammo → Add ammo**, the Notes box now fills the rest of its line.
+
 ## 4.1.3 – 2026-12-29
 
 ### Fixed

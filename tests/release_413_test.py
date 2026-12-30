@@ -16,7 +16,7 @@ from csrf_client import TestClient  # noqa: E402
 from app.db import SessionLocal, init_database  # noqa: E402
 init_database()
 from app.main import app  # noqa: E402
-from app.models import Ammo, Caliber, Location  # noqa: E402
+from app.models import Ammo, AmmoBrand, AmmoLoad, Caliber, Location  # noqa: E402
 
 fails = []
 
@@ -30,10 +30,13 @@ def ok(cond, msg):
 c = TestClient(app, base_url="http://testserver")
 c.post("/setup", data={"signin_switch": "1", "username": "dave", "password": "correct-horse", "confirm": "correct-horse"})
 with SessionLocal() as db:
-    cal = Caliber(name="9mm"); loc = Location(name="Safe"); db.add_all([cal, loc]); db.commit()
-    cid, lid = cal.id, loc.id
+    cal = Caliber(name="9mm"); loc = Location(name="Safe")
+    fed, win = AmmoBrand(name="Federal"), AmmoBrand(name="Winchester")
+    fmj, l115 = AmmoLoad(name="124gr FMJ"), AmmoLoad(name="115gr")
+    db.add_all([cal, loc, fed, win, fmj, l115]); db.commit()
+    cid, lid, fed, win, fmj, l115 = cal.id, loc.id, fed.id, win.id, fmj.id, l115.id
 
-c.post("/ammo", data={"caliber_id": cid, "brand": "Federal", "load": "124gr FMJ", "quantity": "100",
+c.post("/ammo", data={"caliber_id": cid, "brand_id": fed, "load_id": fmj, "quantity": "100",
                       "location_id": lid, "notes": "range"})
 with SessionLocal() as db:
     aid = db.query(Ammo).one().id
@@ -58,7 +61,7 @@ c.post(f"/ammo/{aid}", data={"adjust": "-500"})
 ok(row()[3] == 0, "can't go below 0")
 c.post(f"/ammo/{aid}", data={})
 ok(row()[:3] == start[:3], "an empty form saves nothing")
-c.post(f"/ammo/{aid}", data={"caliber_id": cid, "brand": "Winchester", "load": "115gr", "quantity": "250",
+c.post(f"/ammo/{aid}", data={"caliber_id": cid, "brand_id": win, "load_id": l115, "quantity": "250",
                              "location_id": lid, "notes": ""})
 ok(row() == (cid, "Winchester", "115gr", 250, lid, None), "Save still saves the whole row")
 page = c.get("/ammo").text

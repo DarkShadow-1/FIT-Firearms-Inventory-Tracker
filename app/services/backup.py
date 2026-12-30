@@ -23,7 +23,7 @@ from ..config import settings
 from ..db import SessionLocal
 from ..lookups import seed_defaults
 from ..models import (
-    Accessory, AccessoryCategory, AccessoryPhoto, Action, Ammo, AppMeta, Caliber, Document, Finish, Firearm, GripMaterial,
+    Accessory, AccessoryCategory, AccessoryPhoto, Action, Ammo, AmmoBrand, AmmoLoad, AppMeta, Caliber, Document, Finish, Firearm, GripMaterial,
     LightManufacturer, LightModel, Location, Manufacturer, OpticManufacturer, OpticModel, Photo,
     Seller, SightType, Style, ThreadSize,
 )
@@ -550,7 +550,7 @@ def restore(path: Path) -> None:
         transfer.apply(db, token)
 
 
-DATA_TABLES = [AccessoryPhoto, Photo, Document, Accessory, AccessoryCategory, Ammo, Firearm, OpticModel, OpticManufacturer,
+DATA_TABLES = [AccessoryPhoto, Photo, Document, Accessory, AccessoryCategory, Ammo, AmmoLoad, AmmoBrand, Firearm, OpticModel, OpticManufacturer,
                LightModel, LightManufacturer, ThreadSize, Seller, SightType, Location,
                GripMaterial, Action, Caliber, Finish, Manufacturer, Style]
 
