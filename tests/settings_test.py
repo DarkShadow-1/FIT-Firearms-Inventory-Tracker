@@ -52,7 +52,8 @@ with TestClient(app, base_url="http://testserver") as c:
         bad = c.post("/setup", data={"username": "x", "password": "y" * 12, "confirm": "y" * 12})
         ok(bad.url.path in ("/", "/login"), "setup can't be run twice")
 
-    c.post("/ammo", data={"brand": "TestBrand", "quantity": "50"})
+    tb = c.post("/lists/ammo-brands/quick-add", data={"name": "TestBrand"}).json()["id"]
+    c.post("/ammo", data={"brand_id": tb, "quantity": "50"})
     audit = c.get("/admin/audit").text
     ok("(no sign-in)" in audit, "audit log marks entries '(no sign-in)'")
 

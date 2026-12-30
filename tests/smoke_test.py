@@ -165,7 +165,9 @@ def main(workbook: str) -> None:
     ok(c.post(f"/lists/manufacturers/{mfr['id']}", data={"name": "Test Arms Company", "sort_order": "0", "active": "on"}), 303)
 
     # ammo + accessories
-    ok(c.post("/ammo", data={"caliber_id": "", "brand": "Federal", "load": "124gr FMJ", "quantity": "500"}), 303)
+    fb = ok(c.post("/lists/ammo-brands/quick-add", data={"name": "Federal"})).json()["id"]
+    fl = ok(c.post("/lists/ammo-loads/quick-add", data={"name": "124gr FMJ"})).json()["id"]
+    ok(c.post("/ammo", data={"caliber_id": "", "brand_id": fb, "load_id": fl, "quantity": "500"}), 303)
     ok(c.get("/ammo"))
     cat = ok(c.post("/lists/accessory-categories/quick-add", data={"name": "Weapon Light"})).json()
     ok(c.post("/accessories", data={"name": "Surefire X300", "category_id": str(cat["id"]), "manufacturer": "Surefire",

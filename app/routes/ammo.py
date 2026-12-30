@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..lookups import ordered
-from ..models import Ammo, Caliber, Location
+from ..models import Ammo, AmmoBrand, AmmoLoad, Caliber, Location
 from ..web import flash, redirect, render, s, to_int
 
 router = APIRouter(prefix="/ammo")
@@ -11,8 +11,8 @@ router = APIRouter(prefix="/ammo")
 
 def _apply(a: Ammo, form) -> None:
     a.caliber_id = to_int(form.get("caliber_id"))
-    a.brand = s(form.get("brand"))
-    a.load = s(form.get("load"))
+    a.brand_id = to_int(form.get("brand_id"))
+    a.load_id = to_int(form.get("load_id"))
     a.quantity = max(0, to_int(form.get("quantity")) or 0)
     a.location_id = to_int(form.get("location_id"))
     a.notes = s(form.get("notes"))
@@ -23,6 +23,7 @@ def list_view(request: Request, edit: int = 0, db: Session = Depends(get_db)):
     items = db.query(Ammo).all()
     items.sort(key=lambda a: ((a.caliber.name if a.caliber else "").lower(),
                               (a.brand or "").lower(), (a.load or "").lower()))
+    ids = lambda attr: {getattr(a, attr) for a in items}  # noqa: E731 – keep inactive entries in use
     totals: dict[str, int] = {}
     for a in items:
         key = a.caliber.name if a.caliber else "(no caliber)"
@@ -30,6 +31,8 @@ def list_view(request: Request, edit: int = 0, db: Session = Depends(get_db)):
     return render(request, "ammo/list.html", {
         "items": items, "totals": totals, "edit": edit,
         "calibers": ordered(db, Caliber, active_only=True),
+        "brands": [b for b in ordered(db, AmmoBrand) if b.active or b.id in ids("brand_id")],
+        "loads": [x for x in ordered(db, AmmoLoad) if x.active or x.id in ids("load_id")],
         "locations": ordered(db, Location, active_only=True)})
 
 
@@ -62,7 +65,7 @@ async def update(request: Request, aid: int, db: Session = Depends(get_db)):
         db.commit()
         flash(request, f"{_label(a)}: {before:,} → {a.quantity:,} rounds.")
         return redirect(f"/ammo#ammo-{aid}")
-    if "quantity" not in form:          # never save a form that doesn't carry the row's fields
+    if "quantity" not in form or "brand_id" not in form:          # never save a form that doesn't carry the row's fields
         flash(request, "Nothing was changed.", "error")
         return redirect("/ammo")
     _apply(a, form)
