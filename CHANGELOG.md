@@ -3,6 +3,22 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.3.0 – 2026-12-30
+
+### Added
+- **Ammo: search and filters** at the top of the page, like Firearms and Accessories. Search looks at
+  caliber, brand, load, location and notes (every word must match) and updates as you type; drop-downs
+  filter by Caliber / Gauge, Brand, Load and Location, with *(none)* for entries left blank. The totals by
+  caliber follow the filter, and "Showing n of n" tells you how many are listed.
+- **Ammo: sortable columns.** Click Caliber, Brand, Load, Qty, Location or Notes to sort (again to reverse);
+  FIT remembers the order on that computer.
+
+### Changed
+- On the Ammo page, Save, Apply and ✕ now bring you back to the same filtered list, at the row you changed.
+
+### Fixed
+- The Ammo page's browser tab title had extra text after "Ammo" (4.2.0).
+
 ## 4.2.1 – 2026-12-29
 
 ### Fixed

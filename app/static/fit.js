@@ -791,16 +791,15 @@
     document.addEventListener("dragend", () => { dragging = null; slots.forEach(x => x.classList.remove("over")); });
   }
 
-  /* Accessories: search as you type (short pause, then the list updates; the cursor stays in the box) */
-  const accQ = $("#acc-q");
-  if (accQ) {
+  /* Accessories and Ammo: search as you type (short pause, then the list updates; the cursor stays in the box) */
+  $$("#acc-q, input[data-live-search]").forEach(accQ => {
     let t;
     if (accQ.value) { const n = accQ.value.length; accQ.focus(); accQ.setSelectionRange(n, n); }
     accQ.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => accQ.form.submit(), 450); });
     accQ.addEventListener("keydown", e => {
       if (e.key === "Escape" && accQ.value) { accQ.value = ""; accQ.form.submit(); }
     });
-  }
+  });
 })();
 
 
