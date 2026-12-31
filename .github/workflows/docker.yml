@@ -72,6 +72,7 @@ jobs:
           python tests/release_413_test.py
           python tests/release_420_test.py
           python tests/release_430_test.py
+          python tests/release_440_test.py
           python tests/release_250_test.py docker
           pip install playwright==1.66.1
           python tests/busy_cursor_test.py

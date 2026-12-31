@@ -242,9 +242,29 @@ def load_plan(token: str) -> dict:
     return json.loads(p.read_text())
 
 
+def _renumber(db: Session, rows: list) -> Optional[str]:
+    """Adding to a database that already has firearms (4.4): the spreadsheet's record numbers are dropped
+    and the rows get the next free numbers, in spreadsheet order. Returns the first number, or None when
+    the database is empty (then the spreadsheet's own numbers are kept)."""
+    if not db.query(Firearm).count():
+        for r in rows:
+            r["record_number"] = r.get("sheet_record") or r["record_number"]
+        return None
+    from .inventory import next_record_number
+    start = int(next_record_number(db))
+    for i, r in enumerate(rows):
+        r.setdefault("sheet_record", r["record_number"])
+        r["record_number"] = str(start + i).zfill(3)
+    return str(start).zfill(3)
+
+
 def preview(db: Session, token: str) -> dict:
     """Work out everything the user needs to decide before committing."""
     plan = load_plan(token)
+    first = _renumber(db, plan["rows"])
+    if first:      # the spreadsheet's numbers aren't used, so repeats in it don't matter
+        for r in plan["rows"]:
+            r["issues"] = [m for m in r["issues"] if not m.startswith("Record number ")]
     known: dict[str, list[str]] = {}
     for slug, names in plan["lists"].items():
         db_names = [x.name for x in ordered(db, KINDS[slug].model)]
@@ -278,7 +298,7 @@ def preview(db: Session, token: str) -> dict:
             continue
         listed = seller_cs.get(seller.lower())
         if listed and r["city_state"] and listed.lower() != r["city_state"].lower():
-            conflicts.append({"record_number": r["record_number"], "seller": seller,
+            conflicts.append({"record_number": r["record_number"], "row": r["excel_row"], "seller": seller,
                               "row_value": r["city_state"], "seller_value": listed,
                               "title": f"{r['lookups'].get('Manufacturer')} {r['model']}"})
 
@@ -302,21 +322,36 @@ def preview(db: Session, token: str) -> dict:
             serial_dups.append({"serial": group[0][2],
                                 "where": [f"record {rn} ({kind})" for rn, kind, _, _ in group]})
     existing = db.query(Firearm).count()
+    if existing:   # serials that are already in FIT
+        from .serials import SerialEntry, conflicts as serial_conflicts
+        cands = []
+        for r in plan["rows"]:
+            lk = r["lookups"]
+            for field, kind, mfr in (("serial_number", "Serial Number", lk.get("Manufacturer")),
+                                     ("optic_serial", "Sight/Scope Serial", lk.get("Sight/Scope Manufacturer")),
+                                     ("light_serial", "Light/Laser Serial", lk.get("Light/Laser Manufacturer"))):
+                if r.get(field):
+                    cands.append(SerialEntry(("import", r["excel_row"], field), kind, r[field], mfr or "",
+                                             f"record {r['record_number']} ({kind})", ""))
+        for c, e in serial_conflicts(db, cands):
+            if e.key[0] != "import":
+                serial_dups.append({"serial": c.serial, "where": [c.owner, f"already in FIT: {e.owner}"]})
     plan["_preview"] = {"unmatched": unmatched, "conflicts": conflicts}
     (_dir(token) / "plan.json").write_text(json.dumps(plan, indent=1))
     return {
         "token": token, "rows": plan["rows"], "lists": plan["lists"], "sellers": plan["sellers"],
         "known": known, "unmatched": unmatched, "conflicts": conflicts,
-        "issues": issues, "existing": existing, "serial_dups": serial_dups,
+        "issues": issues, "existing": existing, "serial_dups": serial_dups, "first_record": first,
+        "last_record": plan["rows"][-1]["record_number"] if first and plan["rows"] else None,
     }
 
 
 def commit(db: Session, token: str, form) -> dict:
     plan = load_plan(token)
-    if db.query(Firearm).count():
-        raise ImportError_("The database already has firearms. Reset the database first, "
-                           "then import.")
     pv = plan.get("_preview") or {}
+    # Numbers are worked out again now, in case a firearm was added since the preview.
+    first = _renumber(db, plan["rows"])
+    existing_before = db.query(Firearm).count()
     d = _dir(token)
 
     # 1. Lists from Index_Lists
@@ -338,7 +373,7 @@ def commit(db: Session, token: str, form) -> dict:
     for i, u in enumerate(pv.get("unmatched", [])):
         choice = form.get(f"map_{i}") or NEW
         mapping[(u["slug"], u["value"].lower())] = u["value"] if choice == NEW else choice
-    keep_row = {c["record_number"]: (form.get(f"cs_{c['record_number']}") or "row") == "row"
+    keep_row = {c["row"]: (form.get(f"cs_{c['row']}") or "row") == "row"
                 for c in pv.get("conflicts", [])}
 
     def resolve(slug: str, value: Optional[str]):
@@ -387,7 +422,7 @@ def commit(db: Session, token: str, form) -> dict:
                 f.thread_size_id = None
         seller = f.seller_id and db.get(Seller, f.seller_id)
         cs = r["city_state"]
-        if seller and (not cs or not keep_row.get(r["record_number"], True)):
+        if seller and (not cs or not keep_row.get(r["excel_row"], True)):
             cs = seller.city_state or cs
         f.city_state = cs
         for k in ("serial_number", "barrel_length", "capacity", "optic_serial",
@@ -401,12 +436,18 @@ def commit(db: Session, token: str, form) -> dict:
         created += 1
 
     from ..audit import log_event
-    log_event(db, "import", f"Spreadsheet import: {created} firearms")
+    if first:
+        last = plan["rows"][-1]["record_number"]
+        log_event(db, "import", f"Spreadsheet import: {created} firearms added to the {existing_before} "
+                                f"already in FIT, as records {first}–{last}")
+    else:
+        log_event(db, "import", f"Spreadsheet import: {created} firearms")
     db.commit()
     from . import keycheck
     keycheck.check(db)
     shutil.rmtree(d, ignore_errors=True)
-    return {"created": created, "problems": problems}
+    return {"created": created, "problems": problems, "first_record": first,
+            "last_record": plan["rows"][-1]["record_number"] if first and plan["rows"] else None}
 
 
 def discard(token: str) -> None:
