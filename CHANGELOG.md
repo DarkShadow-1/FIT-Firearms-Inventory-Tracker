@@ -3,6 +3,16 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.4.0 – 2026-12-31
+
+### Added
+- **Import a spreadsheet into a FIT that already has firearms.** Before, Import needed an empty database.
+  Now the spreadsheet's firearms are **added** to the ones already there: the spreadsheet's record numbers
+  are dropped and the new firearms get the next free numbers, in spreadsheet order. The preview shows each
+  new record number next to the spreadsheet's (*Sheet #*), and warns about serial numbers already in FIT.
+  Nothing already in FIT – firearms, ammo, accessories, photos, lists – is changed or removed.
+- Into an empty FIT, Import works as before and keeps the spreadsheet's record numbers.
+
 ## 4.3.0 – 2026-12-30
 
 ### Added

@@ -129,8 +129,9 @@ automatically:
   can change.
 
 Upload it on the **Import** page: FIT shows a preview – with warnings for unknown list values, likely typos
-and duplicate serial numbers – before anything is saved. The import is for **getting started** in an empty
-FIT; after that, add and edit firearms in FIT itself.
+and duplicate serial numbers – before anything is saved. Into an empty FIT the spreadsheet's record numbers are kept. If FIT already has
+firearms, the spreadsheet's firearms are **added** to them with the next free record numbers (the
+spreadsheet's numbers are dropped); nothing already in FIT – firearms, ammo, accessories – is changed.
 
 ## Backup files and Transfer files
 

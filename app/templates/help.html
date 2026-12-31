@@ -282,15 +282,17 @@ history, mark it as sold instead.</p>
 </ul>
 </section>
 
-<section class="help-topic panel" id="import" data-title="Importing a spreadsheet" data-keywords="import excel xlsx xlsm workbook spreadsheet example index lists firearms_list preview">
+<section class="help-topic panel" id="import" data-title="Importing a spreadsheet" data-keywords="import excel xlsx xlsm workbook spreadsheet example index lists firearms_list preview add append record number">
 <h2>Importing a spreadsheet</h2>
-<p><strong>What it's for:</strong> if you already keep your inventory in a spreadsheet, you don't have to type it all in again. <strong>FIT Example Spreadsheet.xlsx</strong> is the layout FIT reads: copy your firearms into its <em>Firearms_List</em> sheet (one row per firearm, one column per field) and FIT imports them all at once. It's meant for <strong>getting started</strong> – after that, add and change firearms in FIT itself. Starting from scratch? Just use <strong>+ Add</strong>.</p>
+<p><strong>What it's for:</strong> if you already keep your inventory in a spreadsheet, you don't have to type it all in again. <strong>FIT Example Spreadsheet.xlsx</strong> is the layout FIT reads: copy your firearms into its <em>Firearms_List</em> sheet (one row per firearm, one column per field) and FIT imports them all at once. It works on a new, empty FIT and on one that already has firearms. Starting from scratch? Just use <strong>+ Add</strong>.</p>
 <ul>
   <li>Click <strong>Download FIT Example Spreadsheet.xlsx…</strong> for a template. It has an <em>Instructions</em> sheet, a <em>Firearms_List</em> sheet for your firearms and an <em>Index_Lists</em> sheet for the drop-down values.</li>
   <li>Choose your file and click <strong>Upload and preview</strong>. Nothing is saved yet.</li>
   <li>The preview lists the firearms to import and warns about values not in Index_Lists, serial numbers used more than once, and sellers whose City/State differ.</li>
   <li>Click <strong>Import … firearms</strong> to save them.</li>
-  <li>Importing needs an <strong>empty</strong> FIT – a new install, or after Admin → Reset database. To move a whole inventory from another FIT copy, use <a href="#transfer">Transfer</a> instead – it also carries photos, documents, accessories and ammo.</li>
+  <li><strong>Into an empty FIT</strong> the spreadsheet's record numbers are kept.</li>
+  <li><strong>If FIT already has firearms</strong>, the spreadsheet's firearms are <strong>added</strong> to them. The record numbers in the spreadsheet are dropped and the new firearms get the next free numbers, in spreadsheet order – the preview shows each new number next to the spreadsheet's (<em>Sheet #</em>). Nothing already in FIT is changed or removed: firearms, ammo, accessories, photos and lists all stay. The preview also warns about serial numbers that are already in FIT.</li>
+  <li>To move a whole inventory from another FIT copy, use <a href="#transfer">Transfer</a> instead – it also carries photos, documents, accessories and ammo (it replaces everything, it doesn't add).</li>
 </ul>
 </section>
 

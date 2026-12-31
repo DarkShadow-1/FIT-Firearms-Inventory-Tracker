@@ -4,7 +4,9 @@
 <div class="pagehead"><div><h1>Import preview</h1>
   <div class="muted">Nothing has been saved yet. Review the items below, then click <strong>Import</strong>.</div></div></div>
 
-{% if existing %}<div class="flash error">The database already has {{ existing }} firearms. <a href="/admin/reset">Reset the database</a> first, then upload the workbook again.</div>{% endif %}
+{% if existing %}<div class="flash info">Adding to the {{ existing }} firearm{{ 's' if existing != 1 }} already in FIT. The spreadsheet's record numbers are
+  not used: these firearms become records <strong>{{ first_record }}</strong>{% if last_record and last_record != first_record %} to <strong>{{ last_record }}</strong>{% endif %}, in spreadsheet order.
+  Nothing already in FIT is changed.</div>{% endif %}
 
 <div class="grid g3">
   <div class="panel stat"><div class="n">{{ rows|length }}</div><div class="l">Firearms</div></div>
@@ -38,8 +40,8 @@
     <thead><tr><th>Rec #</th><th>Firearm</th><th>Seller</th><th>Firearm row says</th><th>Seller list says</th></tr></thead>
     <tbody>{% for c in conflicts %}
     <tr><td>{{ c.record_number }}</td><td>{{ c.title }}</td><td>{{ c.seller }}</td>
-      <td><label class="check"><input type="radio" name="cs_{{ c.record_number }}" value="row" checked> {{ c.row_value }}</label></td>
-      <td><label class="check"><input type="radio" name="cs_{{ c.record_number }}" value="seller"> {{ c.seller_value }}</label></td></tr>
+      <td><label class="check"><input type="radio" name="cs_{{ c.row }}" value="row" checked> {{ c.row_value }}</label></td>
+      <td><label class="check"><input type="radio" name="cs_{{ c.row }}" value="seller"> {{ c.seller_value }}</label></td></tr>
     {% endfor %}</tbody>
   </table>
 </div>
@@ -67,9 +69,9 @@
 <div class="panel">
   <h2>Firearms to import ({{ rows|length }})</h2>
   <div class="tablewrap"><table>
-    <thead><tr><th>Rec #</th><th>Style</th><th>Manufacturer</th><th>Model</th><th>Caliber</th><th>Purchased</th><th class="num">Price</th><th>Sight</th></tr></thead>
+    <thead><tr><th>Rec #</th>{% if existing %}<th class="small">Sheet #</th>{% endif %}<th>Style</th><th>Manufacturer</th><th>Model</th><th>Caliber</th><th>Purchased</th><th class="num">Price</th><th>Sight</th></tr></thead>
     <tbody>{% for r in rows %}
-    <tr><td>{{ r.record_number }}</td><td>{{ r.lookups['Style'] or '' }}</td><td>{{ r.lookups['Manufacturer'] }}</td><td>{{ r.model }}</td>
+    <tr><td>{{ r.record_number }}</td>{% if existing %}<td class="small muted">{{ r.sheet_record }}</td>{% endif %}<td>{{ r.lookups['Style'] or '' }}</td><td>{{ r.lookups['Manufacturer'] }}</td><td>{{ r.model }}</td>
       <td>{{ r.lookups['Caliber/Gauge'] or '' }}</td><td class="nowrap">{{ r.date_purchased or '' }}</td><td class="num">{{ r.price_paid|money }}</td>
       <td class="small">{{ (r.lookups['Sight/Scope Manufacturer'] or '') ~ ' ' ~ (r.optic_model or '') }}</td></tr>
     {% endfor %}</tbody>
@@ -78,7 +80,7 @@
 </div>
 
 <div class="toolbar">
-  <button class="primary" type="submit" {{ 'disabled' if existing }}>Import {{ rows|length }} firearms</button>
+  <button class="primary" type="submit">{{ 'Add' if existing else 'Import' }} {{ rows|length }} firearms</button>
   <button type="submit" name="cancel" value="1" formnovalidate>Cancel</button>
 </div>
 </form>
