@@ -123,12 +123,17 @@ async def create(request: Request, db: Session = Depends(get_db)):
     for x in made:
         db.refresh(x)
         history.note(db, f"Added{f' ({x.qty})' if x.qty > 1 else ''} – at {history.where_accessory(x)}", accessory=x)
+    from .accessory_photos import Owner, save_uploads
+    photos = await save_uploads(Owner(db, accessory=a), form, request)   # 4.6: photos when adding
     db.commit()
     if extra:
         flash(request, f"Added {extra + 1} separate {a.name} items."
               + (" The serial number went on the first one – use Edit to add the others’." if a.serial_number else ""))
     else:
-        flash(request, f"Added {a.name}" + (f" × {a.quantity}." if a.quantity > 1 else "."))
+        flash(request, f"Added {a.name}" + (f" × {a.quantity}" if a.quantity > 1 else "")
+              + (f" with {photos} photo{'s' if photos != 1 else ''}." if photos else "."))
+    if extra and photos:
+        flash(request, "The photos went on the first one – open the others to add theirs.", "info")
     back = s(form.get("back"))
     return redirect(back if back and back.startswith("/") else "/accessories")
 
@@ -188,7 +193,8 @@ def mounted_edit_form(request: Request, fid: int, slot: str, back: str = "", db:
         "history": history.for_mounted(db, fid, slot),
         "notes": getattr(f, f"{slot}_notes") or "",
         "locations": ordered(db, Location, active_only=True, include_id=getattr(f, f"{slot}_location_id")),
-        "categories": ordered(db, AccessoryCategory, active_only=True), **_mounted_ctx(db, f, slot)})
+        "categories": ordered(db, AccessoryCategory, active_only=True), **_mounted_ctx(db, f, slot),
+        **_photo_panel(db, f=f, slot=slot, page=request)})
 
 
 @router.post("/mounted/{fid}/{slot}/edit")
@@ -360,7 +366,15 @@ def edit_form(request: Request, aid: int, back: str = "", db: Session = Depends(
     if not a:
         raise HTTPException(404)
     return render(request, "accessories/edit.html", {"a": a, "back_url": _safe_back(back),
-                                                     "history": history.for_accessory(db, aid), **_ctx(db)})
+                                                     "history": history.for_accessory(db, aid), **_ctx(db),
+                                                     **_photo_panel(db, a=a, page=request)})
+
+
+def _photo_panel(db: Session, a=None, f=None, slot: str = "", page: Request = None) -> dict:
+    """The photo section on an edit screen; after a photo change you come back to the same screen."""
+    from .accessory_photos import Owner, photo_panel
+    here = str(page.url.path) + (("?" + page.url.query) if page and page.url.query else "")
+    return photo_panel(db, Owner(db, accessory=a, firearm=f, slot=slot), back=here)
 
 
 @router.post("/{aid}")
@@ -396,9 +410,11 @@ async def update(request: Request, aid: int, db: Session = Depends(get_db)):
 def delete(request: Request, aid: int, db: Session = Depends(get_db)):
     a = db.get(Accessory, aid)
     if a:
+        own = [p for p in a.photos if not p.photo_id]
         db.delete(a)
         db.commit()
         from ..services import media
-        media.delete_accessory_media(aid)          # its own photos (a firearm's photos stay)
+        media.delete_own_photo_files(own)          # its own photos, wherever they were first stored
+        media.delete_accessory_media(aid)          # (a firearm's photos it used stay with the firearm)
         flash(request, "Accessory deleted.")
     return redirect("/accessories")

@@ -3,6 +3,24 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.6.0 – 2026-12-31
+
+### Fixed
+- **Installing an accessory on a firearm lost its photos.** When an accessory became a firearm's sight /
+  scope or light / laser, its photos were deleted with it, and *Move to storage* brought it back without
+  any. Now the photos go with the item both ways. (Photos lost this way before 4.6 can't be brought
+  back – add them again.)
+- **The accessory's Edit screen had no photos.** It now has the full photo section (upload, use a
+  firearm's photos, datasheet photos, turn, caption, delete), the same as the accessory's page.
+
+### Added
+- **Photos of a firearm's sight / scope and light / laser.** Add them in those sections of the firearm's
+  form (when adding or editing a firearm), or on their edit screen. In the Accessories list, a sight or
+  light on a firearm now shows its thumbnail, and its name opens it.
+- The firearm's page shows the photos of its sight / scope and light / laser with those of its linked
+  accessories.
+- **Add accessory** can include photos.
+
 ## 4.5.0 – 2026-12-31
 
 ### Added

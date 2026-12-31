@@ -169,6 +169,21 @@ async def _save_uploads(db: Session, f: Firearm, form, request: Request) -> None
                 flash(request, str(e), "warn")
 
 
+async def _save_slot_uploads(db: Session, f: Firearm, form, request: Request) -> None:
+    """Photos of its sight/scope and light/laser, from the firearm's own form (4.6)."""
+    from .accessory_photos import Owner, save_uploads
+    for slot, label in (("optic", "sight / scope"), ("light", "light / laser")):
+        if not any(getattr(u, "filename", None) for u in form.getlist(f"{slot}_photos")):
+            continue
+        if not (getattr(f, f"{slot}_model_id") or getattr(f, f"{slot}_serial")
+                or getattr(f, f"{slot}_cost") is not None or getattr(f, f"{slot}_name")):
+            flash(request, f"The {label} photos weren't saved: fill in the {label} first (e.g. its model).", "warn")
+            continue
+        n = await save_uploads(Owner(db, firearm=f, slot=slot), form, request, field=f"{slot}_photos")
+        if n:
+            flash(request, f"Added {n} photo{'s' if n != 1 else ''} of the {label}.")
+
+
 # ---------------------------------------------------------------------------
 @router.get("")
 def list_view(request: Request, q: str = "", status: str = "active", style: int = 0,
@@ -247,6 +262,7 @@ async def create(request: Request, db: Session = Depends(get_db)):
     db.add(f)
     db.flush()
     await _save_uploads(db, f, form, request)
+    await _save_slot_uploads(db, f, form, request)
     db.flush()
     # First three photos become the datasheet photos by default.
     for i, p in enumerate(f.photos[:3], start=1):
@@ -297,6 +313,7 @@ async def update(request: Request, fid: int, db: Session = Depends(get_db)):
     if dup:
         return dup
     await _save_uploads(db, f, form, request)
+    await _save_slot_uploads(db, f, form, request)
     db.flush()
     db.refresh(f)
     from ..services import history
@@ -350,9 +367,11 @@ async def delete(request: Request, fid: int, db: Session = Depends(get_db)):
         flash(request, "Type the record number to confirm deleting.", "error")
         return redirect(f"/firearms/{fid}")
     title, rn = f.title, f.record_number
+    own = [p for p in f.slot_photos if not p.photo_id]      # photos of its sight / light (4.6)
     db.delete(f)
     db.commit()
     media.delete_firearm_media(fid)
+    media.delete_own_photo_files(own)
     flash(request, f"Deleted record {rn}: {title}.")
     return redirect("/firearms")
 

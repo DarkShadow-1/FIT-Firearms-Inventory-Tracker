@@ -134,8 +134,16 @@
   </div>
   {% endif %}
   {% set acc_with_photos = f.accessories|selectattr('photos')|list %}
-  {% if acc_with_photos %}
+  {% set slots_with_photos = f.slots_with_photos %}
+  {% if acc_with_photos or slots_with_photos %}
   <h3 style="margin-top:1.25rem">Photos of its accessories</h3>
+  {% for slot, label in slots_with_photos %}
+  <div class="small" style="margin:.5rem 0 .3rem"><a href="/accessories/mounted/{{ f.id }}/{{ slot }}/edit?back=/firearms/{{ f.id }}%23photos#photos"><strong>{{ label }}</strong></a>
+    <span class="muted">{{ f.optic_manufacturer_name if slot == 'optic' else f.light_manufacturer_name }} {{ f.optic_model_name if slot == 'optic' else f.light_model_name }} · its {{ 'sight / scope' if slot == 'optic' else 'light / laser' }}</span></div>
+  <div class="gallery acc-gallery">
+    {% for p in f.mounted_photos(slot) %}<figure><img src="/media/{{ p.thumb_path }}" data-full="/media/{{ p.display_path }}" data-original="/media/{{ p.path }}" data-caption="{{ label }}{{ ' – ' ~ p.caption if p.caption }}" alt="{{ label }}" loading="lazy">{% if p.datasheet_slot == 1 %}<span class="badge slotbadge">Main photo</span>{% endif %}</figure>{% endfor %}
+  </div>
+  {% endfor %}
   {% for a in acc_with_photos %}
   <div class="small" style="margin:.5rem 0 .3rem"><a href="/accessories/{{ a.id }}#photos"><strong>{{ a.name }}</strong></a>{% if a.manufacturer or a.model %} <span class="muted">{{ a.manufacturer or '' }} {{ a.model or '' }}</span>{% endif %}</div>
   <div class="gallery acc-gallery">

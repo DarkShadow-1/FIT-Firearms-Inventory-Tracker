@@ -31,7 +31,7 @@
   <div class="panel">
     <h3>Datasheet photos</h3>
     <div class="ds-photos">
-      {% for p in a.datasheet_photos() %}
+      {% for p in ph_ds %}
       <div>{% if p %}<img src="/media/{{ p.display_path }}" alt="Photo {{ loop.index }}">{% else %}Photo {{ loop.index }} not set{% endif %}</div>
       {% endfor %}
     </div>
@@ -54,78 +54,7 @@
   </div>
 </div>
 
-<div class="panel" id="photos">
-  <h3>Photos</h3>
-  {% if a.photos %}
-  {% set ds = a.datasheet_photos() %}
-  <div class="ds-slots" data-save-url="/accessories/{{ a.id }}/datasheet-photos" aria-label="Datasheet photos">
-    <div class="small muted ds-help">Datasheet photos – drag photos from below into the boxes, or between boxes to change the order. Photo 1 is the list thumbnail.</div>
-    {% for n in (1, 2, 3) %}{% set p = ds[n - 1] %}
-    <div class="ds-slot" data-slot="{{ n }}" data-photo="{{ p.id if p else '' }}">
-      <span class="ds-num">{{ n }}</span>
-      {% if p %}<img src="/media/{{ p.thumb_path }}" alt="Datasheet photo {{ n }}" draggable="true">{% else %}<span class="ds-empty">Drop a photo here</span>{% endif %}
-      <button type="button" class="ds-clear small" title="Take off the datasheet" {{ 'hidden' if not p }}>✕</button>
-    </div>
-    {% endfor %}
-    <span class="small ds-status" aria-live="polite"></span>
-  </div>
-  <div class="gallery">
-    {% for p in a.photos %}
-    <figure id="aphoto-{{ p.id }}" draggable="true" data-photo-id="{{ p.id }}" data-thumb="/media/{{ p.thumb_path }}">
-      <div class="rotbar">
-        <form method="post" action="/accessories/{{ a.id }}/photos/{{ p.id }}/rotate" data-rotate><input type="hidden" name="dir" value="left"><button class="small" type="submit" title="Turn left">⟲</button></form>
-        <form method="post" action="/accessories/{{ a.id }}/photos/{{ p.id }}/rotate" data-rotate><input type="hidden" name="dir" value="right"><button class="small" type="submit" title="Turn right">⟳</button></form>
-      </div>
-      <img src="/media/{{ p.thumb_path }}" data-full="/media/{{ p.display_path }}" data-original="/media/{{ p.path }}" data-caption="{{ p.caption or p.name }}" alt="{{ p.caption or p.name }}" loading="lazy">
-      <span class="badge slotbadge" {{ 'hidden' if not p.datasheet_slot }}>Datasheet {{ p.datasheet_slot or '' }}</span>
-      {% if p.borrowed %}<span class="badge grey fromfa" title="This is one of {{ p.photo.firearm.title }}'s photos – the same file, also used here">From {{ p.photo.firearm.record_number }}</span>{% endif %}
-      <figcaption>
-        <form method="post" action="/accessories/{{ a.id }}/photos/{{ p.id }}">
-          {% if p.borrowed %}<div class="small muted" style="margin-bottom:.3rem">{{ p.caption or 'Photo of ' ~ p.photo.firearm.title }}</div>
-          {% else %}<input type="text" name="caption" value="{{ p.caption or '' }}" placeholder="Caption">{% endif %}
-          <div class="inline" style="gap:.3rem">
-            <select name="slot" style="flex:1" data-slot-select>
-              <option value="">Not on datasheet</option>
-              {% for n in (1, 2, 3) %}<option value="{{ n }}" {{ 'selected' if p.datasheet_slot == n }}>Datasheet Photo {{ n }}</option>{% endfor %}
-            </select>
-            <button class="small" type="submit">Save</button>
-          </div>
-        </form>
-        <form method="post" action="/accessories/{{ a.id }}/photos/{{ p.id }}/delete" data-confirm="{{ 'Take this photo off the accessory? The firearm keeps it.' if p.borrowed else 'Delete this photo?' }}" style="margin-top:.3rem">
-          <button class="small danger" type="submit">{{ 'Remove' if p.borrowed else 'Delete' }}</button> <span class="muted">{{ p.name }}</span>
-        </form>
-      </figcaption>
-    </figure>
-    {% endfor %}
-  </div>
-  {% else %}<p class="muted">No photos yet.</p>{% endif %}
-
-  <div class="grid g2" style="margin-top:1rem">
-    <form method="post" enctype="multipart/form-data" action="/accessories/{{ a.id }}/photos">
-      <label class="dropzone"><strong>Drop photos here</strong> or click to choose – you can add many at once.
-        <input type="file" name="photos" multiple accept="image/*,.heic,.heif" style="display:block;margin:.5rem auto 0">
-        <div class="dz-files small"></div></label>
-      <button class="primary" type="submit" style="margin-top:.5rem">Upload photos</button>
-    </form>
-    <div>
-      <h3 style="margin-top:0">Use a firearm's photos</h3>
-      {% if pick %}
-      <form method="post" action="/accessories/{{ a.id }}/photos/use">
-        <p class="small muted" style="margin-top:0">Tick photos already on a firearm to use them for this accessory too – no copy is made. {% if a.firearm %}Its firearm's photos are first.{% endif %}</p>
-        <div class="pickphotos">
-        {% for f, photos in pick %}
-          <div class="small" style="margin:.4rem 0 .2rem"><strong>{{ f.title }}</strong> <span class="muted">({{ f.record_number }})</span></div>
-          <div class="pickrow">{% for p in photos %}
-            <label class="pickph" title="{{ p.caption or p.original_name }}"><input type="checkbox" name="photo_ids" value="{{ p.id }}"><img src="/media/{{ p.thumb_path }}" alt="{{ p.caption or p.original_name }}" loading="lazy"></label>
-          {% endfor %}</div>
-        {% endfor %}
-        </div>
-        <button type="submit" style="margin-top:.5rem">Use the ticked photos</button>
-      </form>
-      {% else %}<p class="small muted">No firearm has photos yet{% if a.photos %} that this accessory isn't already using{% endif %}.</p>{% endif %}
-    </div>
-  </div>
-</div>
+{% include "accessories/_photos.html" %}
 
 {% include "accessories/_history.html" %}
 {% endblock %}
