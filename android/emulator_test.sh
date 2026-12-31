@@ -49,13 +49,21 @@ step() { adb logcat -c; adb shell "am start -n $PKG/com.darkshadow1.fit.MainActi
 top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
 ui_ok=0
 check() { if "$@"; then echo "  PASS"; else echo "  FAIL"; ui_ok=1; fi; }
+# A slow emulator can show Android's own "… isn't responding" pop-up, which then takes every tap and
+# key press meant for FIT. Close any such pop-up before sending input, and say what has the focus.
+clear_dialogs() {
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+  f=$(adb shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus" | sed 's/^ *//')
+  echo "  focus: $f"
+}
 opens_other_app() {  # what: after a step, another app's screen (picker / save / print) must be on top
   sleep 4; t=$(top); echo "  on top: $t"
   adb exec-out screencap -p > "$OUT/screen-$1.png" || true
   echo "$t" | grep -q "$PKG/" && return 1
-  adb shell input keyevent KEYCODE_BACK; sleep 2; return 0
+  clear_dialogs; adb shell input keyevent KEYCODE_BACK; sleep 2; return 0
 }
 
+adb shell settings put global hide_error_dialogs 1      # no crash / not-responding pop-ups over the test
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1          # landscape
 sleep 3
@@ -68,7 +76,7 @@ step 'rect:header nav a[href="/firearms"]'
 check wait_log "UITEST tap [0-9]+ [0-9]+" 10
 xy=$(fitlog | grep -oE "UITEST tap [0-9]+ [0-9]+" | tail -1 | awk '{print $3, $4}')
 echo "  tapping at $xy"
-adb logcat -c; adb shell input tap $xy
+clear_dialogs; adb logcat -c; adb shell input tap $xy
 check wait_log "page: /firearms" 15
 adb exec-out screencap -p > "$OUT/screen-landscape-firearms.png" || true
 echo "UI: Add photos opens the file picker"
