@@ -3,6 +3,17 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.5.0 – 2026-12-31
+
+### Added
+- **Three ammo reports** on the Reports page, each with **Print** and **Save as PDF…**:
+  - **13 – Ammo List:** every ammo entry – caliber / gauge, brand, load, rounds, location and notes –
+    grouped by caliber / gauge (in the Calibers list's order) with a subtotal for each and a total.
+  - **14 – Ammo List – Specific Caliber / Gauge:** the same layout for one caliber / gauge, picked from a
+    drop-down that shows how many rounds each has.
+  - **15 – Ammo Summary:** one line per caliber / gauge with its total rounds, and a grand total.
+- Ammo without a caliber / gauge is listed last as *(no caliber / gauge)*.
+
 ## 4.4.0 – 2026-12-31
 
 ### Added
