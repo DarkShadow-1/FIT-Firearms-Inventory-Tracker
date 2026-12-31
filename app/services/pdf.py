@@ -282,3 +282,53 @@ def accessories_list(rows, category=None, label: str = "") -> bytes:
 
 def accessories_html(rows, category=None, label: str = "") -> str:
     return _html("pdf/accessories.html", True, **_acc_ctx(rows, category, label))
+
+
+# ---- ammo reports (4.5) -----------------------------------------------------------------
+NO_CALIBER = "(no caliber / gauge)"
+
+
+def ammo_groups(items) -> list[dict]:
+    """Ammo by caliber / gauge, in the Calibers list's order (entries without one last); within a caliber
+    by brand, then load."""
+    groups: dict = {}
+    for a in items:
+        c = a.caliber
+        key = (0, c.sort_order or 0, c.name.lower()) if c else (1, 0, "")
+        g = groups.setdefault(key, {"name": c.name if c else NO_CALIBER, "rows": [], "total": 0})
+        g["rows"].append(a)
+        g["total"] += a.quantity or 0
+    out = [groups[k] for k in sorted(groups)]
+    for g in out:
+        g["rows"].sort(key=lambda a: ((a.brand or "~").lower(), (a.load or "~").lower()))
+    return out
+
+
+def ammo_title(caliber_name: str = "") -> str:
+    return "Ammo List" + (f" – {caliber_name}" if caliber_name else "")
+
+
+def ammo_filename(caliber_name: str = "") -> str:
+    return safe_filename(("Ammo List" + (f" - {caliber_name}" if caliber_name else ""))[:120]) + ".pdf"
+
+
+def _ammo_ctx(items, caliber_name=""):
+    groups = ammo_groups(items)
+    return {"groups": groups, "title": ammo_title(caliber_name), "entries": len(items),
+            "total": sum(g["total"] for g in groups)}
+
+
+def ammo_list(items, caliber_name: str = "") -> bytes:
+    return _render("pdf/ammo.html", **_ammo_ctx(items, caliber_name))
+
+
+def ammo_list_html(items, caliber_name: str = "") -> str:
+    return _html("pdf/ammo.html", True, **_ammo_ctx(items, caliber_name))
+
+
+def ammo_summary(items) -> bytes:
+    return _render("pdf/ammo_summary.html", **_ammo_ctx(items))
+
+
+def ammo_summary_html(items) -> str:
+    return _html("pdf/ammo_summary.html", True, **_ammo_ctx(items))

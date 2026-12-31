@@ -66,6 +66,28 @@
       <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/accessory/{id}.pdf?np={{ npq }}">Save as PDF…</button>
     </div>
 
+    {% elif kind == 'ammo_all' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/ammo" data-pdf="/reports/ammo.pdf" data-filename="Ammo List.pdf" {{ 'disabled' if not ammo_count }}>🖨 Print</button>
+      <button class="primary" data-action="save" data-url="/reports/ammo.pdf" data-filename="Ammo List.pdf" {{ 'disabled' if not ammo_count }}>Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'ammo_cal' %}
+    <select id="pick{{ num }}" aria-label="Pick a caliber / gauge">
+      <option value="">Pick Caliber / Gauge…</option>
+      {% for c in ammo_choices %}<option value="{{ c.id }}" data-filename="{{ c.filename }}">{{ c.name }} ({{ '{:,}'.format(c.rounds) }} rounds)</option>{% endfor %}
+    </select>
+    <div class="actions">
+      <button data-action="print" data-pick="#pick{{ num }}" data-url="/reports/print/ammo?caliber={id}" data-pdf="/reports/ammo.pdf?caliber={id}">🖨 Print</button>
+      <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/ammo.pdf?caliber={id}">Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'ammo_sum' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/ammo-summary" data-pdf="/reports/ammo-summary.pdf" data-filename="Ammo Summary.pdf" {{ 'disabled' if not ammo_count }}>🖨 Print</button>
+      <button class="primary" data-action="save" data-url="/reports/ammo-summary.pdf" data-filename="Ammo Summary.pdf" {{ 'disabled' if not ammo_count }}>Save as PDF…</button>
+    </div>
+
     {% else %}
     <div class="actions">
       <button data-action="print" data-url="/reports/print/summary" data-pdf="/reports/summary.pdf" data-filename="Firearms Inventory Summary.pdf">🖨 Print</button>

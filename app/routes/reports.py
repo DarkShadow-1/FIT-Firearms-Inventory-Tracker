@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..audit import log_event
 from ..db import get_db
-from ..models import Firearm
+from ..models import Ammo, Firearm
 from ..services import export, inventory, pdf
 from ..web import render
 
@@ -42,7 +42,36 @@ REPORTS = [
      "Same as report 9 without prices.", "acc_all", True),
     (12, "Single Accessory Datasheet w/No Price",
      "Pick an accessory (no prices).", "acc_single", True),
+    (13, "Ammo List",
+     "All ammo in FIT, grouped by caliber / gauge with subtotals and a total.", "ammo_all", False),
+    (14, "Ammo List – Specific Caliber / Gauge",
+     "All ammo of one caliber / gauge – pick it below. Same layout as report 13.", "ammo_cal", False),
+    (15, "Ammo Summary",
+     "Total rounds of each caliber / gauge, with a grand total.", "ammo_sum", False),
 ]
+
+
+def _ammo(db, caliber: str = ""):
+    """(entries, caliber name) – every entry, or one caliber ("none" = entries without a caliber)."""
+    items = db.query(Ammo).all()
+    if not caliber:
+        return items, ""
+    if caliber == "none":
+        return [a for a in items if a.caliber_id is None], pdf.NO_CALIBER
+    try:
+        cid = int(caliber)
+    except ValueError:
+        raise HTTPException(404)
+    items = [a for a in items if a.caliber_id == cid]
+    if not items:
+        raise HTTPException(404)
+    return items, items[0].caliber.name
+
+
+def _ammo_choices(db):
+    return [{"id": "none" if g["name"] == pdf.NO_CALIBER else g["rows"][0].caliber_id, "name": g["name"],
+             "rounds": g["total"], "filename": pdf.ammo_filename(g["name"])}
+            for g in pdf.ammo_groups(db.query(Ammo).all())]
 
 
 def _accessories_for_reports(db):
@@ -68,7 +97,9 @@ def reports_page(request: Request, db: Session = Depends(get_db)):
                                                    "acc_categories": inventory.accessory_report_categories(db),
                                                    "acc_choices": _accessories_for_reports(db),
                                                    "acc_ds_name": pdf.accessory_filename,
-                                                   "acc_fname": pdf.accessories_filename})
+                                                   "acc_fname": pdf.accessories_filename,
+                                                   "ammo_choices": _ammo_choices(db),
+                                                   "ammo_count": db.query(Ammo).count()})
 
 
 @router.get("/reports/datasheet/{fid}.pdf")
@@ -233,3 +264,26 @@ def export_xlsx(db: Session = Depends(get_db)):
     return Response(data, media_type=(
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={"Content-Disposition": "attachment; filename=FIT-export.xlsx"})
+
+
+# ---- ammo reports (4.5) ---------------------------------------------------------------
+@router.get("/reports/ammo.pdf")
+def ammo_pdf(caliber: str = "", dl: int = 0, db: Session = Depends(get_db)):
+    items, name = _ammo(db, caliber)
+    return _pdf(pdf.ammo_list(items, name), pdf.ammo_filename(name), bool(dl))
+
+
+@router.get("/reports/print/ammo")
+def ammo_print(caliber: str = "", db: Session = Depends(get_db)):
+    items, name = _ammo(db, caliber)
+    return _html(pdf.ammo_list_html(items, name))
+
+
+@router.get("/reports/ammo-summary.pdf")
+def ammo_summary_pdf(dl: int = 0, db: Session = Depends(get_db)):
+    return _pdf(pdf.ammo_summary(db.query(Ammo).all()), "Ammo Summary.pdf", bool(dl))
+
+
+@router.get("/reports/print/ammo-summary")
+def ammo_summary_print(db: Session = Depends(get_db)):
+    return _html(pdf.ammo_summary_html(db.query(Ammo).all()))
