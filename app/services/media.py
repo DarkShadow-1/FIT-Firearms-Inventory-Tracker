@@ -314,6 +314,23 @@ def save_accessory_photo(accessory, filename: str, data: bytes):
                           own_path=rel[0], own_display_path=rel[1], own_thumb_path=rel[2])
 
 
+def save_slot_photo(firearm, slot: str, filename: str, data: bytes):
+    """A photo of a firearm's sight/scope or light/laser (4.6)."""
+    from ..models import AccessoryPhoto
+    rel = _store_photo(settings.media_dir / "accessories" / f"fa{firearm.id}-{slot}", filename, data)
+    return AccessoryPhoto(firearm_id=firearm.id, slot=slot, original_name=Path(filename).name[:300],
+                          own_path=rel[0], own_display_path=rel[1], own_thumb_path=rel[2])
+
+
+def delete_own_photo_files(photos) -> None:
+    """The files of accessory photos that are their own (not a firearm's photo used as well)."""
+    for p in photos:
+        if not p.photo_id:
+            for rel in (p.own_path, p.own_display_path, p.own_thumb_path):
+                if rel:
+                    abs_path(rel).unlink(missing_ok=True)
+
+
 def delete_accessory_media(accessory_id: int) -> None:
     shutil.rmtree(settings.media_dir / "accessories" / str(accessory_id), ignore_errors=True)
 

@@ -63,7 +63,7 @@
 
 <div class="panel">
   <h3>Add accessory</h3>
-  <form method="post" action="/accessories">
+  <form method="post" action="/accessories" enctype="multipart/form-data">
     <div class="fields">
       <div class="field"><label>Name *</label><input type="text" name="name" required></div>
       <div class="field"><label for="cat_new">Category</label>{{ cat_select(None, None, 'cat_new') }}</div>
@@ -77,6 +77,9 @@
       <div class="field"><label>Location</label>{{ loc_select(None, None) }}</div>
       <div class="field"><label>Firearm</label>{{ fa_select(None, None) }}</div>
       <div class="field wide"><label>Notes</label><input type="text" name="notes"></div>
+      <div class="field wide"><label>Photos</label>
+        <input type="file" name="photos" multiple accept="image/*,.heic,.heif">
+        <span class="small muted">Optional – you can add more, or use a firearm's photos, on the accessory's page. The first three become its datasheet photos; photo 1 is the thumbnail.</span></div>
     </div>
     <button class="primary" type="submit">Add</button>
   </form>
@@ -127,8 +130,9 @@
   {% else %}{% set m = r %}
   <tr id="m-{{ m.slot }}-{{ m.firearm.id }}">
     <td class="selcol"></td>
-    <td class="c-thumb" style="width:84px"><a href="/firearms/{{ m.firearm.id }}" class="listthumb" title="On {{ m.firearm.title }}"><span aria-hidden="true">🔭</span></a></td>
-    <td><strong>{{ m.name }}</strong></td>
+    {% set m_url = '/accessories/mounted/' ~ m.firearm.id ~ '/' ~ m.slot ~ '/edit?back=' ~ (back_url|urlencode) %}
+    {% set ph = m.firearm.mounted_list_photo(m.slot) %}<td class="c-thumb" style="width:84px"><a href="{{ m_url }}" class="listthumb" title="On {{ m.firearm.title }}">{% if ph %}<img src="/media/{{ ph.thumb_path }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">🔭</span>{% endif %}</a></td>
+    <td><a href="{{ m_url }}"><strong>{{ m.name }}</strong></a></td>
     <td style="min-width:150px">{{ row_cat('/accessories/mounted/' ~ m.firearm.id ~ '/' ~ m.slot, 'mcat-' ~ m.slot ~ '-' ~ m.firearm.id, m.category_id, '—') }}</td>
     <td>{{ m.manufacturer or '' }}</td>
     <td>{{ m.model or '' }}</td>
@@ -138,7 +142,7 @@
     <td>{{ m.location.name if m.location }}</td>
     <td><a href="/firearms/{{ m.firearm.id }}">{{ m.firearm.title }} ({{ m.firearm.record_number }})</a></td>
     <td class="small">{{ m.detail }}{% if m.detail and m.notes %} · {% endif %}{{ m.notes }}</td>
-    <td class="nowrap row-actions"><a class="btn small" href="/accessories/mounted/{{ m.firearm.id }}/{{ m.slot }}/edit?back={{ back_url|urlencode }}">Edit</a></td>
+    <td class="nowrap row-actions"><a class="btn small" href="{{ m_url }}">Edit</a></td>
   </tr>
   {% endif %}
   {% else %}<tr class="nosort"><td colspan="14" class="muted" style="text-align:center;padding:1rem">{{ ('Nothing matches “' ~ q ~ '”' ~ (' with these filters.' if (f_category or f_firearm or f_location or show != 'all') else '.')) if q else ('Nothing matches these filters.' if filtered else 'No accessories yet.') }}</td></tr>

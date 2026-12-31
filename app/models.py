@@ -213,6 +213,27 @@ class Firearm(Base):
         order_by="Document.id", lazy="selectin")
     accessories: Mapped[list["Accessory"]] = relationship(
         back_populates="firearm", order_by="Accessory.name", lazy="selectin")
+    # Photos of its sight/scope and light/laser (4.6). They move with the item: onto the firearm when
+    # an accessory is installed, back onto the accessory when it goes to storage.
+    slot_photos: Mapped[list["AccessoryPhoto"]] = relationship(
+        back_populates="firearm", cascade="all, delete-orphan", passive_deletes=True,
+        order_by="AccessoryPhoto.id", lazy="selectin")
+
+    def mounted_photos(self, slot: str) -> list["AccessoryPhoto"]:
+        return [p for p in self.slot_photos if p.slot == slot]
+
+    def mounted_datasheet_photos(self, slot: str) -> list[Optional["AccessoryPhoto"]]:
+        return datasheet_list(self.mounted_photos(slot))
+
+    def mounted_list_photo(self, slot: str) -> Optional["AccessoryPhoto"]:
+        return list_photo_of(self.mounted_photos(slot))
+
+    @property
+    def slots_with_photos(self) -> list[tuple[str, str]]:
+        """(slot, name) of its sight/scope and light/laser that have photos."""
+        have = {p.slot for p in self.slot_photos}
+        return [(s, n) for s, n in (("optic", self.optic_name or "Sight / Scope"),
+                                    ("light", self.light_name or "Light / Laser")) if s in have]
     work_records: Mapped[list["WorkRecord"]] = relationship(
         back_populates="firearm", cascade="all, delete-orphan",
         order_by="(WorkRecord.date_done, WorkRecord.id)", lazy="selectin")
@@ -337,6 +358,21 @@ class Document(Base):
     firearm: Mapped[Firearm] = relationship(back_populates="documents")
 
 
+def datasheet_list(photos) -> list:
+    """Datasheet Photo 1, 2, 3 of a list of accessory photos (None where not set)."""
+    slots: list = [None, None, None]
+    for p in photos:
+        if p.datasheet_slot in (1, 2, 3):
+            slots[p.datasheet_slot - 1] = p
+    return slots
+
+
+def list_photo_of(photos):
+    """The thumbnail: Datasheet photo 1, else another datasheet photo, else the first photo."""
+    ds = datasheet_list(photos)
+    return ds[0] or next((p for p in ds if p), None) or (photos[0] if photos else None)
+
+
 class AccessoryPhoto(Base):
     """A photo of an accessory (4.1): either its own (uploaded on the accessory's page, stored under
     media/accessories/<id>/) or one of a firearm's photos it uses as well (photo_id) – the same file,
@@ -345,7 +381,11 @@ class AccessoryPhoto(Base):
     __table_args__ = (UniqueConstraint("accessory_id", "datasheet_slot"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    accessory_id: Mapped[int] = mapped_column(ForeignKey("accessories.id", ondelete="CASCADE"))
+    # A separate accessory's photo (accessory_id), or – 4.6 – a photo of a firearm's sight/scope or
+    # light/laser (firearm_id + slot "optic" / "light").
+    accessory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("accessories.id", ondelete="CASCADE"))
+    firearm_id: Mapped[Optional[int]] = mapped_column(ForeignKey("firearms.id", ondelete="CASCADE"), index=True)
+    slot: Mapped[Optional[str]] = mapped_column(String(10))
     photo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("photos.id", ondelete="CASCADE"))
     original_name: Mapped[Optional[str]] = mapped_column(String(300))
     own_path: Mapped[Optional[str]] = mapped_column("path", String(300))
@@ -355,7 +395,8 @@ class AccessoryPhoto(Base):
     datasheet_slot: Mapped[Optional[int]] = mapped_column(Integer)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    accessory: Mapped["Accessory"] = relationship(back_populates="photos")
+    accessory: Mapped[Optional["Accessory"]] = relationship(back_populates="photos")
+    firearm: Mapped[Optional["Firearm"]] = relationship(back_populates="slot_photos", foreign_keys=[firearm_id])
     photo: Mapped[Optional[Photo]] = relationship(lazy="joined")
 
     @property
@@ -425,17 +466,12 @@ class Accessory(Base):
         order_by="AccessoryPhoto.id")
 
     def datasheet_photos(self) -> list[Optional["AccessoryPhoto"]]:
-        slots: list[Optional[AccessoryPhoto]] = [None, None, None]
-        for p in self.photos:
-            if p.datasheet_slot in (1, 2, 3):
-                slots[p.datasheet_slot - 1] = p
-        return slots
+        return datasheet_list(self.photos)
 
     @property
     def list_photo(self) -> Optional["AccessoryPhoto"]:
         """The thumbnail for lists: Datasheet photo 1, else the first photo (4.1)."""
-        ds = self.datasheet_photos()
-        return ds[0] or next((p for p in ds if p), None) or (self.photos[0] if self.photos else None)
+        return list_photo_of(self.photos)
 
     @property
     def qty(self) -> int:

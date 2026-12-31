@@ -71,6 +71,9 @@
       </div>
       <div class="field"><label>Sight / Scope serial number</label><input type="text" name="optic_serial" value="{{ f.optic_serial or '' }}" autocomplete="off"></div>
       <div class="field"><label>Sight / Scope cost</label><input type="text" inputmode="decimal" id="optic_cost" name="optic_cost" value="{{ f.optic_cost if f.optic_cost is not none else '' }}" placeholder="0.00"></div>
+      <div class="field wide"><label>Sight / Scope photos</label>
+        <input type="file" name="optic_photos" multiple accept="image/*,.heic,.heif">
+        <span class="small muted">{% set n = f.mounted_photos('optic')|length if f.id else 0 %}{% if n %}It has {{ n }} photo{{ 's' if n != 1 }} – <a href="/accessories/mounted/{{ f.id }}/optic/edit?back=/firearms/{{ f.id }}%23photos">manage them</a>. {% endif %}Photos of the sight / scope itself – they stay with it if it's moved to storage or onto another firearm.</span></div>
     </div>
   </fieldset>
 
@@ -87,6 +90,9 @@
       </div>
       <div class="field"><label>Light / Laser serial number</label><input type="text" name="light_serial" value="{{ f.light_serial or '' }}" autocomplete="off"></div>
       <div class="field"><label>Light / Laser cost</label><input type="text" inputmode="decimal" id="light_cost" name="light_cost" value="{{ f.light_cost if f.light_cost is not none else '' }}" placeholder="0.00"></div>
+      <div class="field wide"><label>Light / Laser photos</label>
+        <input type="file" name="light_photos" multiple accept="image/*,.heic,.heif">
+        <span class="small muted">{% set n = f.mounted_photos('light')|length if f.id else 0 %}{% if n %}It has {{ n }} photo{{ 's' if n != 1 }} – <a href="/accessories/mounted/{{ f.id }}/light/edit?back=/firearms/{{ f.id }}%23photos">manage them</a>. {% endif %}Photos of the light / laser itself – they stay with it if it's moved to storage or onto another firearm.</span></div>
     </div>
   </fieldset>
 

@@ -10,7 +10,7 @@ from typing import Optional
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from ..models import (Accessory, AppMeta, AuditLog, Firearm, ItemHistory, LightManufacturer, LightModel,
+from ..models import (Accessory, AccessoryPhoto, AppMeta, AuditLog, Firearm, ItemHistory, LightManufacturer, LightModel,
                       Location, OpticManufacturer, OpticModel)
 
 SLOT_NAMES = {"optic": "sight/scope", "light": "light/laser"}
@@ -104,10 +104,14 @@ def move_to_storage(db: Session, f: Firearm, slot: str, location_id: Optional[in
                   location_id=location_id, firearm_id=None, notes=notes or None)
     db.add(a)
     db.flush()
-    # its history comes along
+    # its history and its photos come along
     db.query(ItemHistory).filter(ItemHistory.firearm_id == f.id, ItemHistory.slot == slot,
                                  ItemHistory.accessory_id.is_(None)).update(
         {"accessory_id": a.id, "firearm_id": None, "slot": None}, synchronize_session=False)
+    for p in f.mounted_photos(slot):
+        p.firearm_id, p.slot, p.accessory_id = None, None, a.id
+    db.flush()
+    db.expire(f, ["slot_photos"])
     loc = db.get(Location, location_id) if location_id else None
     note(db, f"Taken off {firearm_label(f)} (was its {SLOT_NAMES[slot]}) – moved to "
              f"{loc.name if loc else 'storage (no location)'}" + (f". {note_text}" if note_text else ""), accessory=a)
@@ -151,6 +155,12 @@ def install(db: Session, a: Accessory, f: Firearm, slot: str, *, sight_type_id: 
     db.flush()
     db.query(ItemHistory).filter(ItemHistory.accessory_id == item.id).update(
         {"accessory_id": None, "firearm_id": f.id, "slot": slot}, synchronize_session=False)
+    # its photos come along too (4.6 – they used to be lost here)
+    db.query(AccessoryPhoto).filter(AccessoryPhoto.accessory_id == item.id).update(
+        {"accessory_id": None, "firearm_id": f.id, "slot": slot}, synchronize_session=False)
+    db.flush()
+    db.expire(item, ["photos"])
+    db.expire(f, ["slot_photos"])
     db.delete(item)
     return replaced
 
