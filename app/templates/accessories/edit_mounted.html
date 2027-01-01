@@ -33,7 +33,7 @@
           <option value="">—</option>
           {% for o in models %}<option value="{{ o.id }}" {{ 'selected' if o.id == model_id }} data-mfr="{{ o.parent_id }}">{{ o.name }}{% if not o.active %} (inactive){% endif %}</option>{% endfor %}
           <option value="__new__">+ Add new…</option></select></div>
-      <div class="field"><label>Serial number</label><input type="text" name="serial" value="{{ serial or '' }}" autocomplete="off"></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial" value="{{ serial or '' }}" autocomplete="off"><span class="small muted hint-na">No serial number? Leave it blank or type N/A – the duplicate check ignores both.</span></div>
       <div class="field"><label>Cost</label><input type="text" inputmode="decimal" name="cost" value="{{ cost if cost is not none else '' }}" placeholder="0.00"></div>
       <div class="field"><label>Location</label>
         <select name="location_id"><option value="">Same as the firearm ({{ f.location.name if f.location else 'none' }})</option>

@@ -16,7 +16,7 @@
           <option value="__new__">+ Add new…</option></select></div>
       <div class="field"><label>Manufacturer</label><input type="text" name="manufacturer" value="{{ a.manufacturer or '' }}"></div>
       <div class="field"><label>Model</label><input type="text" name="model" value="{{ a.model or '' }}"></div>
-      <div class="field"><label>Serial number</label><input type="text" name="serial_number" value="{{ a.serial_number or '' }}" autocomplete="off" data-serial-for="#qty_edit"></div>
+      <div class="field"><label>Serial number</label><input type="text" name="serial_number" value="{{ a.serial_number or '' }}" autocomplete="off" data-serial-for="#qty_edit"><span class="small muted hint-na">No serial number? Leave it blank or type N/A – the duplicate check ignores both.</span></div>
       <div class="field"><label>Quantity</label><input type="number" name="quantity" id="qty_edit" value="{{ a.qty }}" min="1" max="10000" step="1">
         <span class="small muted" data-serial-note hidden>A serial number means one item, so the quantity is 1.</span></div>
       <div class="field"><label>Cost (each)</label><input type="text" inputmode="decimal" name="cost" value="{{ a.cost if a.cost is not none else '' }}" placeholder="0.00">
