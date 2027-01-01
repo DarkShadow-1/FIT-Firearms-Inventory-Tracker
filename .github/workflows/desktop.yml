@@ -611,7 +611,7 @@ jobs:
           open("release-notes.md", "w", encoding="utf-8").write((notes or f"FIT {v}") + "\n" + table)
           PY
           cat release-notes.md
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.windows.outputs.version }}
           name: FIT ${{ needs.windows.outputs.version }}
