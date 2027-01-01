@@ -22,8 +22,8 @@
       <div class="field"><label>Cost (each)</label><input type="text" inputmode="decimal" name="cost" value="{{ a.cost if a.cost is not none else '' }}" placeholder="0.00">
         <span class="small muted">What you paid for one. The line total is quantity × cost.</span></div>
       <div class="field"><label>Location</label>
-        <select name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
-          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == a.location_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+        <select name="location_id" data-same-as-firearm data-quickadd="locations" data-label="Storage Location"><option value="">Same as the firearm (if assigned)</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == a.location_id }}>{{ c.name }}</option>{% endfor %}<option value="__new__">+ Add new…</option></select></div>
       <div class="field"><label>Firearm</label>
         <select name="firearm_id"><option value="">Not assigned</option>
           {% for f in firearms %}<option value="{{ f.id }}" data-loc="{{ f.location.name if f.location else '' }}" {{ 'selected' if f.id == a.firearm_id }}>{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select>

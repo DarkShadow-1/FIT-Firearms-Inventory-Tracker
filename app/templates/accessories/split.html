@@ -16,10 +16,11 @@
         <select name="firearm_id"><option value="">Not assigned</option>
           {% for f in firearms %}<option value="{{ f.id }}" data-loc="{{ f.location.name if f.location else '' }}">{{ f.title }} ({{ f.record_number }})</option>{% endfor %}</select></div>
       <div class="field"><label>Location</label>
-        <select name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
-          {% for c in locations %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+        <select name="location_id" data-same-as-firearm data-quickadd="locations" data-label="Storage Location"><option value="">Same as the firearm (if assigned)</option>
+          {% for c in locations %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}<option value="__new__">+ Add new…</option></select></div>
     </div>
     <div class="toolbar"><button class="primary" type="submit">Split</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
   </form>
 </div>
+{% include "_quickadd.html" %}
 {% endblock %}

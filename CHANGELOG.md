@@ -3,6 +3,16 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.6.3 – 2027-01-01
+
+### Fixed
+- **Accessories: Location has "+ Add new…"** in every place you pick one – Add accessory and each row of
+  the list, Edit, Split, Install on firearm (where the old item goes), a sight / light's edit screen, and
+  Move to storage.
+- **Clicking an accessory photo now shows it large** on the accessory page, the accessory Edit screen and a
+  sight / light's edit screen (the pointer showed a "+", but nothing opened – the viewer was only on the
+  firearm page).
+
 ## 4.6.2 – 2027-01-01
 
 ### Changed
