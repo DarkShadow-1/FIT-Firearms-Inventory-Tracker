@@ -30,8 +30,8 @@
     <div class="flash warn small" id="inst-current" hidden></div>
     <div class="fields" id="inst-oldloc" hidden>
       <div class="field"><label>Move the current one to</label>
-        <select name="old_location_id" id="inst-oldloc-sel"><option value="">— (no location)</option>
-          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if a.effective_location and a.effective_location.id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+        <select name="old_location_id" id="inst-oldloc-sel" data-quickadd="locations" data-label="Storage Location"><option value="">— (no location)</option>
+          {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if a.effective_location and a.effective_location.id == c.id }}>{{ c.name }}</option>{% endfor %}<option value="__new__">+ Add new…</option></select></div>
     </div>
     <div class="toolbar"><button class="primary" type="submit">Install</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
   </form>
@@ -52,4 +52,5 @@
   fa.addEventListener("change", update); slot.addEventListener("change", update); update();
 })();
 </script>
+{% include "_quickadd.html" %}
 {% endblock %}

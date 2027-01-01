@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Accessories{% endblock %}
 {% macro loc_select(form_id, sel) -%}
-<select {% if form_id %}form="{{ form_id }}"{% endif %} name="location_id" data-same-as-firearm><option value="">Same as the firearm (if assigned)</option>
-  {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
+<select {% if form_id %}form="{{ form_id }}"{% endif %} name="location_id" data-same-as-firearm data-quickadd="locations" data-label="Storage Location"><option value="">Same as the firearm (if assigned)</option>
+  {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}<option value="__new__">+ Add new…</option></select>
 {%- endmacro %}
 {% macro fa_select(form_id, sel) -%}
 <select {% if form_id %}form="{{ form_id }}"{% endif %} name="firearm_id"><option value="">Not assigned</option>
