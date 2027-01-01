@@ -59,10 +59,10 @@ def list_view(request: Request, edit: int = 0, q: str = "", caliber: str = "", b
         "filter_calibers": used("caliber_id", "caliber"), "filter_brands": used("brand_id", "brand_item"),
         "filter_loads": used("load_id", "load_item"), "filter_locations": used("location_id", "location"),
         "back_url": str(request.url.path) + (("?" + request.url.query) if request.url.query else ""),
-        "calibers": ordered(db, Caliber, active_only=True),
+        "calibers": [x for x in ordered(db, Caliber) if x.active or x.id in ids("caliber_id")],
         "brands": [b for b in ordered(db, AmmoBrand) if b.active or b.id in ids("brand_id")],
         "loads": [x for x in ordered(db, AmmoLoad) if x.active or x.id in ids("load_id")],
-        "locations": ordered(db, Location, active_only=True)})
+        "locations": [x for x in ordered(db, Location) if x.active or x.id in ids("location_id")]})
 
 
 @router.post("")

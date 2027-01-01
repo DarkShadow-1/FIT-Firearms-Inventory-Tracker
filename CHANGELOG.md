@@ -3,6 +3,14 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.6.1 – 2027-01-01
+
+### Fixed
+- **Ammo:** the **Caliber / Gauge** and **Location** drop-downs now have **+ Add new…** too – on the Add ammo
+  form and on every row – like Brand and Load.
+- **Ammo:** a caliber or location hidden in Lists stays selected on the ammo entries that use it, so
+  clicking Save on such a row no longer clears it.
+
 ## 4.6.0 – 2026-12-31
 
 ### Fixed
