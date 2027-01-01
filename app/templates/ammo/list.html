@@ -1,13 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Ammo{% endblock %}
-{% macro cal_select(form_id, sel) -%}
-<select {% if form_id %}form="{{ form_id }}"{% endif %} name="caliber_id"><option value="">—</option>
-  {% for c in calibers %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
-{%- endmacro %}
-{% macro loc_select(form_id, sel) -%}
-<select {% if form_id %}form="{{ form_id }}"{% endif %} name="location_id"><option value="">—</option>
-  {% for c in locations %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}</select>
-{%- endmacro %}
 {% macro list_select(form_id, name, rows, sel, slug, label, sid) -%}
 <select {% if form_id %}form="{{ form_id }}"{% endif %} name="{{ name }}" id="{{ sid }}" data-quickadd="{{ slug }}" data-label="{{ label }}"><option value="">—</option>
   {% for c in rows %}<option value="{{ c.id }}" {{ 'selected' if c.id == sel }}>{{ c.name }}</option>{% endfor %}
@@ -21,11 +13,11 @@
   <h3>Add ammo</h3>
   <form method="post" action="/ammo">
     <div class="fields fill-last">
-      <div class="field"><label>Caliber / Gauge</label>{{ cal_select(None, None) }}</div>
+      <div class="field"><label>Caliber / Gauge</label>{{ list_select(None, "caliber_id", calibers, None, "calibers", "Caliber / Gauge", "caliber_new") }}</div>
       <div class="field"><label>Brand</label>{{ list_select(None, "brand_id", brands, None, "ammo-brands", "Ammo Brand", "brand_new") }}</div>
       <div class="field"><label>Load (grain / type)</label>{{ list_select(None, "load_id", loads, None, "ammo-loads", "Ammo Load (grain / type)", "load_new") }}</div>
       <div class="field"><label>Quantity (rounds)</label><input type="number" name="quantity" min="0" value="0"></div>
-      <div class="field"><label>Location</label>{{ loc_select(None, None) }}</div>
+      <div class="field"><label>Location</label>{{ list_select(None, "location_id", locations, None, "locations", "Storage Location", "location_new") }}</div>
       <div class="field grow"><label>Notes</label><input type="text" name="notes"></div>
     </div>
     <button class="primary" type="submit">Add</button>
@@ -63,11 +55,11 @@
   <tbody>
   {% for a in items %}
   <tr id="ammo-{{ a.id }}">
-    <td>{{ cal_select('a' ~ a.id, a.caliber_id) }}</td>
+    <td>{{ list_select('a' ~ a.id, "caliber_id", calibers, a.caliber_id, "calibers", "Caliber / Gauge", "caliber_" ~ a.id) }}</td>
     <td>{{ list_select('a' ~ a.id, "brand_id", brands, a.brand_id, "ammo-brands", "Ammo Brand", "brand_" ~ a.id) }}</td>
     <td>{{ list_select('a' ~ a.id, "load_id", loads, a.load_id, "ammo-loads", "Ammo Load (grain / type)", "load_" ~ a.id) }}</td>
     <td style="width:90px" data-sort-value="{{ a.quantity or 0 }}"><input form="a{{ a.id }}" type="number" name="quantity" min="0" value="{{ a.quantity }}"></td>
-    <td>{{ loc_select('a' ~ a.id, a.location_id) }}</td>
+    <td>{{ list_select('a' ~ a.id, "location_id", locations, a.location_id, "locations", "Storage Location", "location_" ~ a.id) }}</td>
     <td><input form="a{{ a.id }}" type="text" name="notes" value="{{ a.notes or '' }}"></td>
     <td class="nowrap"><form id="a{{ a.id }}" method="post" action="/ammo/{{ a.id }}" style="display:inline"><input type="hidden" name="back" value="{{ back_url }}"><button class="small">Save</button></form>
       <form method="post" action="/ammo/{{ a.id }}/delete" style="display:inline" data-confirm="Delete this ammo entry?"><input type="hidden" name="back" value="{{ back_url }}"><button class="small danger">✕</button></form></td>
