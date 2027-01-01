@@ -3,6 +3,15 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.6.2 – 2027-01-01
+
+### Changed
+- **"N/A" as a serial number means "no serial number".** Items with N/A in a serial field (any capitals or
+  spaces – *n/a*, *N / A*) are no longer listed as duplicates of each other: the warning when saving,
+  *Admin → Duplicate serial numbers* and the spreadsheet import preview skip them, just like a blank field.
+  N/A is still saved and shown as typed, and search still finds it. A note under each serial number
+  field says so.
+
 ## 4.6.1 – 2027-01-01
 
 ### Fixed

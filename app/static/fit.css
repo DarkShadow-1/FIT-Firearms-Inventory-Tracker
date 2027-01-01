@@ -452,3 +452,6 @@ header.top .menu-toggle { display: none; }
 .acc-photos img { width: 100%; height: 100%; object-fit: cover; }
 .acc-gallery { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .acc-gallery img { height: 105px; }
+
+/* 4.6.2: "No serial number? … N/A" under serial fields */
+.field .hint-na { display: block; margin-top: .15rem; line-height: 1.25; }

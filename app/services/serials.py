@@ -15,7 +15,16 @@ from ..crypto import is_unreadable
 from ..models import Accessory, Firearm
 
 
+def no_serial(serial: Optional[str]) -> bool:
+    """ "N/A" (any capitals or spaces) means the item has no serial number (4.6.2)."""
+    return re.sub(r"\s", "", serial or "").upper() == "N/A"
+
+
 def normalize(serial: Optional[str]) -> str:
+    """The serial as compared for duplicates: letters and digits only. "" = no serial (blank or N/A),
+    which the duplicate checks skip."""
+    if no_serial(serial):
+        return ""
     return re.sub(r"[^0-9A-Z]", "", (serial or "").upper())
 
 
