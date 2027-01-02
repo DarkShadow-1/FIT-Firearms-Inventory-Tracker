@@ -37,6 +37,11 @@
     extraRow.hidden = !select.dataset.extraName;
     $("#qa-extra").value = "";
     if (select.dataset.extraName) $("#qa-extra-label").textContent = select.dataset.extraLabel;
+    const flagsRow = $("#qa-flags-row");                       // 4.8: accessory categories
+    if (flagsRow) {
+      flagsRow.hidden = select.dataset.quickadd !== "accessory-categories";
+      $("#qa-is_sight").checked = false; $("#qa-is_light").checked = false;
+    }
     const note = $("#qa-mfr-note");
     note.hidden = !select.dataset.parent;
     if (select.dataset.parent) {
@@ -61,6 +66,11 @@
     fd.append("name", $("#qa-name").value);
     if (qaSelect.dataset.extraName) fd.append("extra", $("#qa-extra").value);
     if (qaSelect.dataset.parent) fd.append("parent_id", ($(qaSelect.dataset.parent) || {}).value || "");
+    if (slug === "accessory-categories" && $("#qa-flags-row")) {
+      fd.append("flags", "1");
+      if ($("#qa-is_sight").checked) fd.append("is_sight", "on");
+      if ($("#qa-is_light").checked) fd.append("is_light", "on");
+    }
     const r = await fetch("/lists/" + slug + "/quick-add", { method: "POST", body: fd });
     const data = await r.json().catch(() => ({ error: "Could not save." }));
     if (!r.ok) { $("#qa-error").textContent = data.error || "Could not save."; return; }

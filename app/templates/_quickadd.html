@@ -4,6 +4,10 @@
     <p id="qa-mfr-note" class="small muted" hidden></p>
     <div class="field"><label>Name</label><input type="text" id="qa-name" required></div>
     <div class="field" id="qa-extra-row" hidden><label id="qa-extra-label">Details</label><input type="text" id="qa-extra"></div>
+    <div class="field" id="qa-flags-row" hidden>
+      <label class="check"><input type="checkbox" id="qa-is_sight"> Is this a Sight / Scope</label>
+      <label class="check"><input type="checkbox" id="qa-is_light"> Is this a Light / Laser</label>
+      <span class="small muted">Counts its accessories' price under Sights / scopes or Lights / lasers in the valuation.</span></div>
     <div id="qa-error" class="small" style="color:var(--err);min-height:1.2em"></div>
     <div class="toolbar"><button class="primary" type="submit">Add</button><button type="button" id="qa-cancel">Cancel</button></div>
   </form>

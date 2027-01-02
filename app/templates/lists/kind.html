@@ -4,7 +4,8 @@
 {% block content %}
 <div class="pagehead">
   <div><a href="/lists" class="small">← All lists</a><h1>{{ k.label }}</h1>
-    <div class="muted">{{ items|length }} entries. Inactive entries stay on existing records but are hidden from drop-downs.</div></div>
+    <div class="muted">{{ items|length }} entries. Inactive entries stay on existing records but are hidden from drop-downs.</div>
+    {% if flags %}<div class="small muted" style="margin-top:.3rem">Tick <strong>Sight / Scope</strong> or <strong>Light / Laser</strong> for categories whose accessories are sights or lights: the dashboard's cost panel and the Total Valuation Report then count their price under Sights / scopes or Lights / lasers instead of under the accessories.</div>{% endif %}</div>
 </div>
 
 <div class="grid g2">
@@ -15,6 +16,8 @@
         <option value="">—</option>{% for m in parents %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></div>{% endif %}
       <div class="field" style="flex:1"><label>Name</label><input type="text" name="name" required></div>
       {% if extra_attr %}<div class="field" style="flex:2"><label>{{ extra_label }}</label><input type="text" name="{{ extra_attr }}"></div>{% endif %}
+      {% if flags %}<input type="hidden" name="flags" value="1">
+      {% for attr, label in flags %}<label class="check" style="align-self:flex-end;padding-bottom:.45rem"><input type="checkbox" name="{{ attr }}"> {{ label }}</label>{% endfor %}{% endif %}
       <button class="primary" type="submit">Add</button>
     </form>
   </div>
@@ -33,22 +36,23 @@
 
 <div class="panel tablewrap" style="padding:0">
 <table>
-  <thead><tr>{% if has_parent %}<th>Manufacturer</th>{% endif %}<th>Name</th>{% if extra_attr %}<th>{{ extra_label }}</th>{% endif %}<th>Order</th><th>Active</th><th class="num">Used by</th><th></th></tr></thead>
+  <thead><tr>{% if has_parent %}<th>Manufacturer</th>{% endif %}<th>Name</th>{% if extra_attr %}<th>{{ extra_label }}</th>{% endif %}{% for attr, label in flags %}<th style="text-align:center" title="{{ label }}?">{{ label|replace('Is this a ', '') }}</th>{% endfor %}<th>Order</th><th>Active</th><th class="num">Used by</th><th></th></tr></thead>
   <tbody>
   {% for i in items %}
   <tr id="item-{{ i.id }}" class="{{ '' if i.active else 'sold' }}">
     {% if has_parent %}<td>{{ parent_name(i) }}</td>{% endif %}
     <td><input form="f{{ i.id }}" type="text" name="name" value="{{ i.name }}" required></td>
     {% if extra_attr %}<td><input form="f{{ i.id }}" type="text" name="{{ extra_attr }}" value="{{ i[extra_attr] or '' }}"></td>{% endif %}
+    {% for attr, label in flags %}<td style="width:110px;text-align:center"><input form="f{{ i.id }}" type="checkbox" name="{{ attr }}" title="{{ label }}?" aria-label="{{ label }}?" {{ 'checked' if i[attr] }}></td>{% endfor %}
     <td style="width:80px"><input form="f{{ i.id }}" type="number" name="sort_order" value="{{ i.sort_order or 0 }}" title="Lower numbers first; 0 = alphabetical"></td>
     <td style="width:60px;text-align:center"><input form="f{{ i.id }}" type="checkbox" name="active" {{ 'checked' if i.active }}></td>
     <td class="num">{{ usage.get(i.id, 0) }}</td>
-    <td class="nowrap"><form id="f{{ i.id }}" method="post" action="/lists/{{ k.slug }}/{{ i.id }}" style="display:inline"><button class="small" type="submit">Save</button></form>
+    <td class="nowrap"><form id="f{{ i.id }}" method="post" action="/lists/{{ k.slug }}/{{ i.id }}" style="display:inline">{% if flags %}<input type="hidden" name="flags" value="1">{% endif %}<button class="small" type="submit">Save</button></form>
     {% if not usage.get(i.id) %}<form method="post" action="/lists/{{ k.slug }}/{{ i.id }}/delete" style="display:inline" data-confirm="Delete “{{ i.name }}”?"><button class="small danger" type="submit">Delete</button></form>{% endif %}
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="7" class="muted" style="text-align:center;padding:1rem">No entries yet.</td></tr>
+  <tr><td colspan="{{ 7 + flags|length }}" class="muted" style="text-align:center;padding:1rem">No entries yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>

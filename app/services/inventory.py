@@ -248,14 +248,27 @@ def valuation(db: Session, active: Optional[list] = None) -> dict:
     unlinked = db.scalars(select(Accessory).where(Accessory.firearm_id.is_(None))
                           .options(lazyload(Accessory.firearm))).all()
     linked = [a for f in active for a in f.accessories]
+
+    # 4.8: accessories whose category is marked Sight / Scope or Light / Laser count there,
+    # linked to a firearm or not, instead of as linked / unlinked accessories.
+    def kind(a) -> str:
+        c = a.category
+        return "sight" if c and c.is_sight else "light" if c and c.is_light else "other"
+
+    def part(items, k):
+        got = [a for a in items if kind(a) == k]
+        return sum(a.qty for a in got), sum((a.line_cost or zero) for a in got)
+
+    acc_sights = [part(linked, "sight"), part(unlinked, "sight")]
+    acc_lights = [part(linked, "light"), part(unlinked, "light")]
     rows = [
         ("Firearms", len(active), sum((f.price_paid or zero) for f in active)),
-        ("Sights / scopes", sum(1 for f in active if _has_slot(f, "optic")),
-         sum((f.optic_cost or zero) for f in active)),
-        ("Lights / lasers", sum(1 for f in active if _has_slot(f, "light")),
-         sum((f.light_cost or zero) for f in active)),
-        ("Linked accessories", sum(a.qty for a in linked), sum((a.line_cost or zero) for a in linked)),
-        ("Unlinked accessories", sum(a.qty for a in unlinked), sum((a.line_cost or zero) for a in unlinked)),
+        ("Sights / scopes", sum(1 for f in active if _has_slot(f, "optic")) + sum(n for n, _ in acc_sights),
+         sum((f.optic_cost or zero) for f in active) + sum((c for _, c in acc_sights), zero)),
+        ("Lights / lasers", sum(1 for f in active if _has_slot(f, "light")) + sum(n for n, _ in acc_lights),
+         sum((f.light_cost or zero) for f in active) + sum((c for _, c in acc_lights), zero)),
+        ("Linked accessories", *part(linked, "other")),
+        ("Unlinked accessories", *part(unlinked, "other")),
         ("Work performed", sum(len(f.work_records) for f in active), sum((f.work_cost or zero) for f in active)),
     ]
     return {"rows": [{"label": lbl, "count": n, "cost": c} for lbl, n, c in rows],

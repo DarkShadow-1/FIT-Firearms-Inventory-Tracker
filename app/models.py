@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import (
-    JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
+    JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, false as sa_false,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -440,6 +440,9 @@ class AccessoryPhoto(Base):
 class AccessoryCategory(LookupMixin, Base):
     __tablename__ = "accessory_categories"
     __table_args__ = (UniqueConstraint("name"),)
+    # 4.8: accessories in this category count as sights / scopes or lights / lasers in the valuation
+    is_sight: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    is_light: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
 
 
 class Accessory(Base):

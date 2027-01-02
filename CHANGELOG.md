@@ -3,6 +3,21 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.8.0 – 2027-01-02
+
+### Added
+- **Accessory categories: "Is this a Sight / Scope" and "Is this a Light / Laser".** Two boxes on every
+  category – in Lists → Accessory Category (when adding and on each entry) and in the **+ Add new…** dialog
+  for categories.
+- **The valuation uses them.** On the dashboard's *Cost of active firearms* and in report 16, accessories in a
+  ticked category are counted under **Sights / scopes** or **Lights / lasers** – whether on a firearm or in
+  storage – instead of under Linked / Unlinked accessories. The total doesn't change; it's only sorted into
+  the right lines. (Sights and lights kept as accessories used to show $0.00 there.)
+- When FIT updates, **existing categories are ticked by their name**: Optic, Sight, Scope or Red dot →
+  Sight / Scope; Light or Laser → Light / Laser. Change any of them in Lists. Transfer files from older
+  versions are handled the same way.
+- *Install on firearm* suggests the Sight / Scope or Light / Laser place from the category's box.
+
 ## 4.7.0 – 2027-01-02
 
 ### Added
