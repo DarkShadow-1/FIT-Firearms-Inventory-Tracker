@@ -48,6 +48,9 @@ REPORTS = [
      "All ammo of one caliber / gauge – pick it below. Same layout as report 13.", "ammo_cal", False),
     (15, "Ammo Summary",
      "Total rounds of each caliber / gauge, with a grand total.", "ammo_sum", False),
+    (16, "Total Valuation Report",
+     "What was paid, by category – firearms, sights / scopes, lights / lasers, linked and unlinked "
+     "accessories, work performed – and the total. Like the dashboard's cost panel.", "valuation", False),
 ]
 
 
@@ -287,3 +290,14 @@ def ammo_summary_pdf(dl: int = 0, db: Session = Depends(get_db)):
 @router.get("/reports/print/ammo-summary")
 def ammo_summary_print(db: Session = Depends(get_db)):
     return _html(pdf.ammo_summary_html(db.query(Ammo).all()))
+
+
+# ---- report 16: Total Valuation (4.7) ----------------------------------------------------
+@router.get("/reports/valuation.pdf")
+def valuation_pdf(dl: int = 0, db: Session = Depends(get_db)):
+    return _pdf(pdf.valuation(db), "Total Valuation Report.pdf", bool(dl))
+
+
+@router.get("/reports/print/valuation")
+def valuation_print(db: Session = Depends(get_db)):
+    return _html(pdf.valuation_html(db))

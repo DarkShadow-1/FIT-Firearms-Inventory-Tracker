@@ -3,6 +3,16 @@
 All notable changes to FIT – Firearms Inventory Tracker. Versions are MAJOR.MINOR.PATCH: major for big or
 breaking changes, minor for new features, patch for fixes.
 
+## 4.7.0 – 2027-01-02
+
+### Added
+- **Report 16 – Total Valuation Report:** what was paid for the collection, by category – Firearms,
+  Sights / scopes, Lights / lasers, Linked accessories, Unlinked accessories and Work performed – with the
+  number of items in each and the total. Print or Save as PDF. Sold firearms (and what's on them) are left
+  out; accessory costs are price each × quantity; anything without a price counts as $0.00.
+- **Dashboard → Cost of active firearms** now has an **Unlinked accessories** line (accessories not on any
+  firearm), included in its Total, and a link to report 16. The dashboard and the report always agree.
+
 ## 4.6.3 – 2027-01-01
 
 ### Fixed

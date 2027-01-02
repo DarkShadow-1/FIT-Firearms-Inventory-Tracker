@@ -332,3 +332,18 @@ def ammo_summary(items) -> bytes:
 
 def ammo_summary_html(items) -> str:
     return _html("pdf/ammo_summary.html", True, **_ammo_ctx(items))
+
+
+# ---- report 16: Total Valuation (4.7) ----------------------------------------------------
+def _valuation_ctx(db):
+    from . import inventory
+    active = inventory.all_firearms(db, status="active")
+    return {**inventory.valuation(db, active), "count": len(active)}
+
+
+def valuation(db) -> bytes:
+    return _render("pdf/valuation.html", **_valuation_ctx(db))
+
+
+def valuation_html(db) -> str:
+    return _html("pdf/valuation.html", True, **_valuation_ctx(db))

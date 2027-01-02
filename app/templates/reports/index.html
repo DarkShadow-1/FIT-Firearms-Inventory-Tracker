@@ -13,7 +13,7 @@
 <div class="grid g2">
 {% for num, title, desc, kind, np in reports %}
   {% set npq = 1 if np else 0 %}
-  <div class="panel report">
+  <div class="panel report" id="r{{ num }}">
     <h3><span class="num">{{ num }}</span>{{ title }}</h3>
     <p class="small muted" style="margin:0">{{ desc }}</p>
 
@@ -80,6 +80,12 @@
     <div class="actions">
       <button data-action="print" data-pick="#pick{{ num }}" data-url="/reports/print/ammo?caliber={id}" data-pdf="/reports/ammo.pdf?caliber={id}">🖨 Print</button>
       <button class="primary" data-action="save" data-pick="#pick{{ num }}" data-url="/reports/ammo.pdf?caliber={id}">Save as PDF…</button>
+    </div>
+
+    {% elif kind == 'valuation' %}
+    <div class="actions">
+      <button data-action="print" data-url="/reports/print/valuation" data-pdf="/reports/valuation.pdf" data-filename="Total Valuation Report.pdf">🖨 Print</button>
+      <button class="primary" data-action="save" data-url="/reports/valuation.pdf" data-filename="Total Valuation Report.pdf">Save as PDF…</button>
     </div>
 
     {% elif kind == 'ammo_sum' %}
