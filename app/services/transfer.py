@@ -280,6 +280,11 @@ def _text_to_list(rows: list, field: str, id_field: str, lists: list) -> None:
 def _upgrade_old_rows(data: dict) -> None:
     """Older files store some list values as text: ammo brand and load (before FIT 4.2), and an
     accessory's category (FIT 1.4 and older)."""
+    # before 4.8 accessory categories had no Sight / Light boxes: tick them when the name says so
+    from ..lookups import guess_flags
+    for r in data["tables"].get("accessory_categories", []):
+        if "is_sight" not in r and "is_light" not in r:
+            r.update(guess_flags(r.get("name") or ""))
     ammo = data["tables"].get("ammo", [])
     if any("brand" in r or "load" in r for r in ammo):
         _text_to_list(ammo, "brand", "brand_id", data["tables"].setdefault("ammo_brands", []))

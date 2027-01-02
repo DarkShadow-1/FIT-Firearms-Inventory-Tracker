@@ -271,7 +271,10 @@ def install_form(request: Request, aid: int, back: str = "", db: Session = Depen
     if not a:
         raise HTTPException(404)
     cat = (a.category_name or "").lower()
-    guess = "light" if any(w in cat + " " + a.name.lower() for w in ("light", "laser")) else "optic"
+    if a.category and (a.category.is_light or a.category.is_sight):     # 4.8: the category's boxes
+        guess = "light" if a.category.is_light else "optic"
+    else:
+        guess = "light" if any(w in cat + " " + a.name.lower() for w in ("light", "laser")) else "optic"
     return render(request, "accessories/install.html", {
         "a": a, "back_url": _safe_back(back), "guess": guess,
         "sight_types": ordered(db, SightType, active_only=True),

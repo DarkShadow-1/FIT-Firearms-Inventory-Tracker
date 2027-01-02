@@ -55,6 +55,20 @@ EXTRA_FIELDS = {
     ThreadSize: ("description", "Common Calibers / Platforms"),
 }
 
+# Lists with yes/no boxes (4.8): model -> [(attribute, label)]
+FLAG_FIELDS = {
+    AccessoryCategory: [("is_sight", "Is this a Sight / Scope"), ("is_light", "Is this a Light / Laser")],
+}
+
+
+def guess_flags(name: str) -> dict:
+    """For a new accessory category: tick Sight / Scope or Light / Laser when the name says so."""
+    n = (name or "").lower()
+    light = any(w in n for w in ("light", "laser"))
+    sight = not light and any(w in n for w in ("optic", "sight", "scope", "red dot", "reddot"))
+    return {"is_sight": sight, "is_light": light}
+
+
 DEFAULT_STYLES = ["Pistol", "Revolver", "Rifle", "Shotgun", "PCC"]
 DEFAULT_ACCESSORY_CATEGORIES = ["Case", "Holster", "Laser", "Light", "Magazine", "Optic", "Sling"]
 
@@ -121,7 +135,7 @@ def seed_defaults(db: Session) -> None:
     if not db.get(AppMeta, "accessory_categories_seeded"):
         for n in DEFAULT_ACCESSORY_CATEGORIES:
             if not find_by_name(db, AccessoryCategory, n):
-                db.add(AccessoryCategory(name=n, active=True, sort_order=0))
+                db.add(AccessoryCategory(name=n, active=True, sort_order=0, **guess_flags(n)))
         db.add(AppMeta(key="accessory_categories_seeded", value="1"))
         db.commit()
     if not db.get(AppMeta, "thread_sizes_seeded"):

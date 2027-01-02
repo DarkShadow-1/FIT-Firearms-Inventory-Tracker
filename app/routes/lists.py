@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..lookups import (
-    EXTRA_FIELDS, KINDS, PARENTS, clean, find_by_name, get_or_create, merge, ordered, usage_counts,
+    EXTRA_FIELDS, FLAG_FIELDS, KINDS, PARENTS, guess_flags, clean, find_by_name, get_or_create, merge, ordered, usage_counts,
 )
 from ..web import flash, redirect, render, s, to_int
 
@@ -47,7 +47,18 @@ def kind_view(request: Request, slug: str, db: Session = Depends(get_db)):
                    parent_label=KINDS[PARENTS[k.model][2]].label, parent_name=_parent_name)
     if k.model in EXTRA_FIELDS:
         ctx.update(extra_attr=EXTRA_FIELDS[k.model][0], extra_label=EXTRA_FIELDS[k.model][1])
+    ctx["flags"] = FLAG_FIELDS.get(k.model, [])
     return render(request, "lists/kind.html", ctx)
+
+
+def _flags(k, form, name: str) -> dict:
+    """The yes/no boxes of a list entry (4.8). A form that shows them sends flags=1; without it
+    (older callers) the name decides."""
+    if k.model not in FLAG_FIELDS:
+        return {}
+    if form.get("flags"):
+        return {attr: form.get(attr) in ("on", "1", "true") for attr, _ in FLAG_FIELDS[k.model]}
+    return guess_flags(name)
 
 
 class ListInputError(ValueError):
@@ -79,6 +90,8 @@ def _payload(k, obj) -> dict:
     if k.model in PARENTS:
         out["parent_id"] = obj.parent_id
         out["optic_manufacturer_id"] = obj.parent_id  # kept for older scripts
+    for attr, _ in FLAG_FIELDS.get(k.model, []):
+        out[attr] = bool(getattr(obj, attr))
     return out
 
 
@@ -102,6 +115,8 @@ async def add(request: Request, slug: str, db: Session = Depends(get_db)):
     if name:
         obj = get_or_create(db, k.model, name, **extra)
         _set_extra(k, obj, extra, only_if_empty=False)
+        for attr, v in _flags(k, form, name).items():
+            setattr(obj, attr, v)
         db.commit()
         flash(request, f"Added “{name}”.")
     return redirect(f"/lists/{slug}")
@@ -119,8 +134,13 @@ async def quick_add(request: Request, slug: str, db: Session = Depends(get_db)):
         extra = _extra(k, form)
     except ListInputError as e:
         return JSONResponse({"error": e.message}, status_code=400)
+    scope = {PARENTS[k.model][0]: extra[PARENTS[k.model][0]]} if k.model in PARENTS else {}
+    existed = find_by_name(db, k.model, name, **scope)
     obj = get_or_create(db, k.model, name, **extra)
     _set_extra(k, obj, extra, only_if_empty=True)
+    if not existed:                      # a new entry takes the boxes ticked in the dialog
+        for attr, v in _flags(k, form, name).items():
+            setattr(obj, attr, v)
     db.commit()
     return JSONResponse(_payload(k, obj))
 
@@ -168,6 +188,8 @@ async def update(request: Request, slug: str, item_id: int, db: Session = Depend
     if k.model in EXTRA_FIELDS:
         attr = EXTRA_FIELDS[k.model][0]
         setattr(obj, attr, s(form.get(attr)))
+    for attr, v in _flags(k, form, obj.name).items() if form.get("flags") else ():
+        setattr(obj, attr, v)
     try:
         db.commit()
     except IntegrityError:
