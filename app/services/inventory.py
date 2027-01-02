@@ -2,7 +2,7 @@
 from typing import Optional
 
 from sqlalchemy import event, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, lazyload, selectinload
 
 from ..models import Accessory, Firearm
 
@@ -229,3 +229,34 @@ def accessories_report(db: Session, category: Optional[str] = None, show: str = 
 
 def accessory_report_categories(db: Session) -> list[str]:
     return sorted({r["category"] for r in accessories_report(db)}, key=str.lower)
+
+
+# ---- valuation (4.7): the dashboard's cost panel and report 16 ------------------------------
+def _has_slot(f: Firearm, slot: str) -> bool:
+    return bool(getattr(f, f"{slot}_model_id") or getattr(f, f"{slot}_serial") or getattr(f, f"{slot}_name")
+                or getattr(f, f"{slot}_cost") is not None)
+
+
+def valuation(db: Session, active: Optional[list] = None) -> dict:
+    """What was paid, by category: active (not sold) firearms with their sights / scopes, lights /
+    lasers, linked accessories and work performed, plus the accessories not linked to any firearm.
+    Each row: label, items, cost. Items without a price count as $0."""
+    from decimal import Decimal
+    zero = Decimal("0")
+    if active is None:
+        active = all_firearms(db, status="active")
+    unlinked = db.scalars(select(Accessory).where(Accessory.firearm_id.is_(None))
+                          .options(lazyload(Accessory.firearm))).all()
+    linked = [a for f in active for a in f.accessories]
+    rows = [
+        ("Firearms", len(active), sum((f.price_paid or zero) for f in active)),
+        ("Sights / scopes", sum(1 for f in active if _has_slot(f, "optic")),
+         sum((f.optic_cost or zero) for f in active)),
+        ("Lights / lasers", sum(1 for f in active if _has_slot(f, "light")),
+         sum((f.light_cost or zero) for f in active)),
+        ("Linked accessories", sum(a.qty for a in linked), sum((a.line_cost or zero) for a in linked)),
+        ("Unlinked accessories", sum(a.qty for a in unlinked), sum((a.line_cost or zero) for a in unlinked)),
+        ("Work performed", sum(len(f.work_records) for f in active), sum((f.work_cost or zero) for f in active)),
+    ]
+    return {"rows": [{"label": lbl, "count": n, "cost": c} for lbl, n, c in rows],
+            "total": sum((c for _, _, c in rows), zero)}

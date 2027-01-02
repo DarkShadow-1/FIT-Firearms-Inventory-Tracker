@@ -27,13 +27,11 @@
   <div class="panel">
     <h3>Cost of active firearms</h3>
     <table>
-      <tr><td>Firearms</td><td class="num">{{ gun_cost|money or '$0.00' }}</td></tr>
-      <tr><td>Sights / scopes</td><td class="num">{{ optic_cost|money or '$0.00' }}</td></tr>
-      <tr><td>Lights / lasers</td><td class="num">{{ light_cost|money or '$0.00' }}</td></tr>
-      <tr><td>Linked accessories</td><td class="num">{{ acc_cost|money or '$0.00' }}</td></tr>
-      <tr><td>Work performed</td><td class="num">{{ work_cost|money or '$0.00' }}</td></tr>
-      <tfoot><tr><td>Total</td><td class="num">{{ total_cost|money or '$0.00' }}</td></tr></tfoot>
+      {% for r in valuation.rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.cost|money or '$0.00' }}</td></tr>
+      {% endfor %}
+      <tfoot><tr><td>Total</td><td class="num">{{ valuation.total|money or '$0.00' }}</td></tr></tfoot>
     </table>
+    <p class="small"><a href="/reports#r16">Total Valuation Report</a></p>
   </div>
   {% endif %}
   {% if not prefs.dash_hide_sold %}
